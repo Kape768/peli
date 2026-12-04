@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FOOTBILLION — Daily Pitch Trivia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-sky: #16212c;
+      --bg-pitch: #0b161c;
+      --neon-cyan: #38f2ff;
+      --neon-pink: #ff4d79;
+      --neon-purple: #6b5ce7;
+      --text-main: #e6f0f5;
+      --text-muted: #708596;
+    }
+
+    /* Allow text selection inside input field */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    input[type="text"] {
+      user-select: text;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-sky);
+      color: var(--text-main);
+      font-family: 'Space Mono', monospace;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .font-vt {
+      font-family: 'VT323', monospace;
+    }
+
+    /* Fullscreen pixel stadium canvas */
+    #stadium-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* CRT Scanline & Vignette overlay matching Krillion.io */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.28) 50%
+      );
+      background-size: 100% 4px;
+    }
+
+    .crt-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(
+        circle at center,
+        transparent 52%,
+        rgba(5, 10, 15, 0.58) 100%
+      );
+    }
+
+    /* 3D Chromatic Pixel Logo matching KRILLION */
+    .logo-3d {
+      font-family: 'Press Start 2P', monospace;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-shadow:
+        -2px 0px 0px var(--neon-cyan),
+        2px 0px 0px var(--neon-pink),
+        0px 3px 0px #0d1722,
+        0px 0px 14px rgba(56, 242, 255, 0.45);
+    }
+
+    /* Subtle glowing floating football badge on top right */
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px) rotate(-6deg); }
+      50% { transform: translateY(-7px) rotate(6deg); }
+    }
+
+    .floating-ball-glow {
+      animation: floatBob 3.6s ease-in-out infinite;
+      filter: drop-shadow(0 0 8px rgba(255, 77, 121, 0.85)) drop-shadow(0 0 18px rgba(255, 77, 121, 0.4));
+    }
+
+    /* Crisp retro pixel buttons */
+    .btn-pixel-icon {
+      background: rgba(15, 24, 34, 0.82);
+      border: 1px solid rgba(112, 133, 150, 0.35);
+      color: #9bb0c1;
+      transition: all 0.12s ease;
+    }
+    .btn-pixel-icon:hover {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+      box-shadow: 0 0 10px rgba(56, 242, 255, 0.2);
+    }
+
+    .btn-coral {
+      background: var(--neon-pink);
+      color: #0b131b;
+      font-weight: 700;
+      border: 1px solid #ff799b;
+      box-shadow: 0 0 18px rgba(255, 77, 121, 0.28);
+      transition: all 0.14s ease;
+    }
+    .btn-coral:hover {
+      background: #ff638a;
+      box-shadow: 0 0 24px rgba(255, 77, 121, 0.5);
+      transform: translateY(-1px);
+    }
+    .btn-coral:active {
+      transform: translateY(1px);
+    }
+
+    .btn-cyan {
+      background: rgba(56, 242, 255, 0.88);
+      color: #08121a;
+      font-weight: 700;
+      border: 1px solid #9df9ff;
+      box-shadow: 0 0 18px rgba(56, 242, 255, 0.28);
+      transition: all 0.14s ease;
+    }
+    .btn-cyan:hover {
+      background: #5ef5ff;
+      box-shadow: 0 0 26px rgba(56, 242, 255, 0.52);
+      transform: translateY(-1px);
+    }
+    .btn-cyan:active {
+      transform: translateY(1px);
+    }
+
+    .btn-dark-outline {
+      background: rgba(11, 20, 28, 0.82);
+      border: 1px solid rgba(112, 133, 150, 0.35);
+      color: #d6e4ee;
+      transition: all 0.14s ease;
+    }
+    .btn-dark-outline:hover {
+      border-color: var(--neon-cyan);
+      color: #ffffff;
+      background: rgba(18, 32, 44, 0.92);
+    }
+
+    /* Watermark inside Match Log */
+    .watermark-logo {
+      font-family: 'Press Start 2P', monospace;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(56, 242, 255, 0.13);
+      text-shadow: 2px 0 0 rgba(255, 77, 121, 0.11);
+      letter-spacing: 0.12em;
+    }
+
+    /* Custom thin dark scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b141c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b3e4f;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--neon-cyan);
+    }
+  </style>
+</head>
+<body class="relative min-h-screen flex flex-col items-center">
+
+  <!-- Pixel-Art Stadium, Grandstand, Spectators & Left Player Canvas -->
+  <canvas id="stadium-canvas"></canvas>
+
+  <!-- CRT Scanlines & Subtle Vignette -->
+  <div class="crt-overlay"></div>
+  <div class="crt-vignette"></div>
+
+  <!-- Top-Left Hamburger Menu Button -->
+  <div class="fixed top-4 left-4 sm:top-6 sm:left-16 z-30 flex items-center gap-2">
+    <button id="btn-menu" title="Menu & Rules" class="btn-pixel-icon w-9 h-9 flex items-center justify-center rounded-sm cursor-pointer">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <rect x="2" y="3" width="12" height="2"/>
+        <rect x="2" y="7" width="12" height="2"/>
+        <rect x="2" y="11" width="12" height="2"/>
+      </svg>
+    </button>
+    <span id="kit-badge" class="hidden md:inline-block text-[10px] tracking-widest uppercase px-2 py-1 bg-[#0d161e]/80 border border-[#708596]/30 text-[#8fa5b5] rounded-sm">
+      KIT: CYAN STRIKER
+    </span>
+  </div>
+
+  <!-- Top-Right Utility Controls (Sound, Settings, Jersey Kit Color) -->
+  <div class="fixed top-4 right-4 sm:top-6 sm:right-16 z-30 flex flex-col gap-1.5">
+    <button id="btn-sound" title="Toggle Stadium & Retro Audio" class="btn-pixel-icon w-8 h-8 flex items-center justify-center rounded-sm cursor-pointer">
+      <svg id="icon-sound-on" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M2 6h3l4-3v10l-4-3H2V6zm9 1h1v2h-1V7zm2-2h1v6h-1V5z"/>
+      </svg>
+      <svg id="icon-sound-off" class="hidden" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M2 6h3l4-3v10l-4-3H2V6zm9.5.5l1.5 1.5-1.5 1.5.7.7 1.5-1.5 1.5 1.5.7-.7-1.5-1.5 1.5-1.5-.7-.7-1.5 1.5-1.5-1.5-.7.7z"/>
+      </svg>
+    </button>
+    <button id="btn-settings" title="How to Play" class="btn-pixel-icon w-8 h-8 flex items-center justify-center rounded-sm cursor-pointer">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M7 1h2v2.1a5 5 0 0 1 1.7.7l1.5-1.5 1.4 1.4-1.5 1.5c.3.5.6 1.1.7 1.7H15v2h-2.1a5 5 0 0 1-.7 1.7l1.5 1.5-1.4 1.4-1.5-1.5a5 5 0 0 1-1.7.7V15H7v-2.1a5 5 0 0 1-1.7-.7l-1.5 1.5-1.4-1.4 1.5-1.5A5 5 0 0 1 3.1 9H1V7h2.1a5 5 0 0 1 .7-1.7L2.3 3.8l1.4-1.4 1.5 1.5A5 5 0 0 1 7 3.1V1zm1 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
+      </svg>
+    </button>
+    <button id="btn-kit" title="Cycle Player Kit Trim Color" class="btn-pixel-icon w-8 h-8 flex items-center justify-center rounded-sm cursor-pointer">
+      <!-- Pixel Shirt Icon -->
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M5 2h6l3 2-1.5 2.5L11 5.5V14H5V5.5L3.5 6.5 2 4l3-2z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Floating Glowing Coral-Pink Pixel Football on Upper Right (Mirroring the glowing red shrimp in reference) -->
+  <div class="fixed top-24 right-8 sm:right-[19%] z-10 pointer-events-none hidden sm:block">
+    <div class="floating-ball-glow">
+      <svg width="34" height="34" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <!-- Pixel Football -->
+        <rect x="5" y="1" width="6" height="1" fill="#ff4d79"/>
+        <rect x="3" y="2" width="10" height="1" fill="#ff4d79"/>
+        <rect x="2" y="3" width="12" height="2" fill="#ff4d79"/>
+        <rect x="1" y="5" width="14" height="6" fill="#ff4d79"/>
+        <rect x="2" y="11" width="12" height="2" fill="#ff4d79"/>
+        <rect x="3" y="13" width="10" height="1" fill="#ff4d79"/>
+        <rect x="5" y="14" width="6" height="1" fill="#ff4d79"/>
+        <!-- Inner pentagon dark cutouts -->
+        <rect x="7" y="4" width="2" height="2" fill="#231222"/>
+        <rect x="4" y="7" width="2" height="2" fill="#231222"/>
+        <rect x="10" y="7" width="2" height="2" fill="#231222"/>
+        <rect x="6" y="10" width="4" height="2" fill="#231222"/>
+        <!-- Highlight pixel -->
+        <rect x="5" y="3" width="2" height="1" fill="#ffb3c6"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- MAIN FOREGROUND DASHBOARD (Centered, matching Krillion.io proportions) -->
+  <main class="relative z-20 w-full max-w-[490px] px-4 pt-6 pb-16 flex flex-col items-center">
+
+    <!-- Header Row: Logo + Match Status -->
+    <header class="w-full flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <h1 class="logo-3d text-base sm:text-lg tracking-wider">FOOTBILLION</h1>
+      </div>
+      <div id="match-status-label" class="text-[10px] sm:text-[11px] tracking-[0.16em] text-[#9bb0c1] uppercase">
+        MATCH #142 COMPLETE
+      </div>
+    </header>
+
+    <!-- Prominent Quick-Launch Bar on Landing Screen -->
+    <div id="hero-play-banner" class="w-full mb-4">
+      <button id="btn-play-top" class="btn-cyan w-full py-3 px-4 rounded-sm text-xs tracking-[0.18em] uppercase cursor-pointer flex items-center justify-center gap-2.5">
+        <span>⚽ PLAY DAILY MATCH (TYPE ANSWERS)</span>
+      </button>
+    </div>
+
+    <!-- Primary Dashboard View (Results & Bell Curve) -->
+    <section id="results-view" class="w-full flex flex-col">
+
+      <!-- Big Score & Total Pitch Distance Run -->
+      <div class="flex items-baseline justify-between mb-2">
+        <div class="flex items-baseline gap-2.5">
+          <span id="total-score" class="text-4xl sm:text-[44px] font-bold tracking-tight text-white leading-none">435</span>
+          <span id="score-submetric" class="text-[11px] font-bold text-[#38f2ff] tracking-wider">435m RUN</span>
+        </div>
+        <span class="text-[9px] tracking-[0.14em] text-[#7c92a4] uppercase">MAX 700 PTS</span>
+      </div>
+
+      <!-- Bell Curve Distribution Chart -->
+      <div class="w-full mb-5">
+        <div class="relative w-full h-[96px]">
+          <svg id="bell-curve-svg" viewBox="0 0 460 95" class="w-full h-full overflow-visible">
+            <defs>
+              <linearGradient id="curveFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38f2ff" stop-opacity="0.42" />
+                <stop offset="100%" stop-color="#38f2ff" stop-opacity="0.03" />
+              </linearGradient>
+              <filter id="cyanGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="2" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+
+            <!-- Baseline -->
+            <line x1="0" y1="74" x2="460" y2="74" stroke="rgba(112, 133, 150, 0.35)" stroke-width="1" />
+
+            <!-- Bell Curve Area & Stroke -->
+            <path d="M 0,74 C 70,74 115,72 155,46 C 195,20 215,10 235,10 C 255,10 275,20 315,46 C 355,72 400,74 460,74 Z"
+                  fill="url(#curveFill)" />
+            <path d="M 0,74 C 70,74 115,72 155,46 C 195,20 215,10 235,10 C 255,10 275,20 315,46 C 355,72 400,74 460,74"
+                  fill="none" stroke="#38f2ff" stroke-width="1.8" filter="url(#cyanGlow)" />
+
+            <!-- X-Axis Ticks -->
+            <g fill="#647a8c" font-size="8" font-family="Space Mono, monospace" text-anchor="middle">
+              <text x="4" y="86" text-anchor="start">0</text>
+              <text x="66" y="86">100</text>
+              <text x="132" y="86">200</text>
+              <text x="198" y="86">300</text>
+              <text x="330" y="86">500</text>
+              <text x="396" y="86">600</text>
+              <text x="456" y="86" text-anchor="end">700</text>
+            </g>
+
+            <!-- Dynamic "YOU" Marker Pin -->
+            <g id="you-marker" transform="translate(286, 0)">
+              <line x1="0" y1="30" x2="0" y2="74" stroke="#ff4d79" stroke-width="1.5" />
+              <circle cx="0" cy="30" r="3.2" fill="#ff4d79" />
+              <text x="0" y="86" fill="#ff4d79" font-size="8.5" font-weight="bold" font-family="Space Mono, monospace" text-anchor="middle">YOU</text>
+            </g>
+          </svg>
+        </div>
+
+        <p id="percentile-text" class="text-[10px] font-bold tracking-[0.16em] text-[#38f2ff] uppercase mt-1">
+          BETTER THAN 87% OF TODAY'S PLAYERS
+        </p>
+      </div>
+
+      <!-- MATCH LOG / PITCH RUN CHART (Mirroring DIVE LOG) -->
+      <div class="w-full mb-5">
+        <div class="flex items-center justify-between text-[9px] tracking-[0.16em] text-[#7c92a4] uppercase mb-1.5">
+          <div>
+            <span class="text-[#a9becf] font-bold">MATCH LOG</span>
+            <span class="ml-2">RARER = LONGER SPRINT</span>
+          </div>
+          <span class="text-[#38f2ff]/80">CLICK NODE TO REPLAY RUN</span>
+        </div>
+
+        <div class="relative w-full h-[188px] rounded-sm border border-[#708596]/25 bg-[#0c1620]/65 backdrop-blur-[2px] px-5 py-3 overflow-hidden">
+          <!-- Faint background watermark matching reference -->
+          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none opacity-85">
+            <div class="watermark-logo text-xl sm:text-[24px] mb-2">FOOTBILLION</div>
+            <div class="text-[9px] tracking-[0.28em] text-[#38f2ff]/20 uppercase mb-2">THE DAILY MATCH</div>
+            <div class="text-[9px] tracking-[0.06em] text-[#9bb0c1]/35">7 prompts · type your answer · rarer picks sprint further</div>
+          </div>
+
+          <!-- Horizontal Rarity / Distance Grid Lines -->
+          <div class="relative w-full h-full flex flex-col justify-between text-[8px] text-[#5c7284]">
+            <div class="flex items-center border-b border-[#708596]/15 pb-0.5"><span>+10</span></div>
+            <div class="flex items-center border-b border-[#708596]/15 pb-0.5"><span>+30</span></div>
+            <div class="flex items-center border-b border-[#708596]/15 pb-0.5"><span>+60</span></div>
+            <div class="flex items-center border-b border-[#708596]/15 pb-0.5"><span>+85</span></div>
+            <div class="flex items-center border-b border-[#708596]/15 pb-0.5"><span>+100</span></div>
+          </div>
+
+          <!-- Prompt Vertical Drop Lines & Pixel Ball Nodes -->
+          <div id="match-log-nodes" class="absolute inset-x-10 top-3 bottom-5 flex justify-between items-start">
+            <!-- Populated via JS -->
+          </div>
+
+          <!-- Bottom Prompt Numbers -->
+          <div id="match-log-numbers" class="absolute inset-x-10 bottom-1 flex justify-between text-[8px] text-[#6a8092]">
+            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- THE BEARING / TIER RANKINGS TABLE -->
+      <div class="w-full mb-5">
+        <div class="flex items-center justify-between text-[9px] tracking-[0.18em] text-[#8fa5b5] uppercase mb-1.5">
+          <span>THE SCOUTING REPORT</span>
+          <span class="text-[#7c92a4]">PER PICK: +10 / +30 / +60 / +85 / +100</span>
+        </div>
+
+        <div id="tier-list" class="w-full border-t border-[#708596]/25 divide-y divide-[#708596]/20 text-[11px]">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS (Exact Krillion.io button hierarchy) -->
+      <div class="w-full flex flex-col gap-2.5">
+        <!-- Row 1: COPY RESULT + SHARE_ -->
+        <div class="flex gap-2 w-full">
+          <button id="btn-copy" class="btn-coral flex-1 py-3 px-4 rounded-sm text-xs tracking-[0.18em] uppercase cursor-pointer">
+            COPY RESULT
+          </button>
+          <button id="btn-share" class="btn-dark-outline py-3 px-4 rounded-sm text-[11px] tracking-[0.14em] uppercase cursor-pointer">
+            SHARE_
+          </button>
+        </div>
+
+        <!-- Row 2: PLAY DAILY MATCH / KEEP PLAYING -->
+        <button id="btn-play-live" class="btn-cyan w-full py-3 px-4 rounded-sm text-xs tracking-[0.18em] uppercase cursor-pointer flex items-center justify-center gap-2">
+          <span>PLAY DAILY MATCH</span>
+          <span class="text-sm leading-none">∞</span>
+        </button>
+
+        <!-- Row 3: ARCHIVE & THEMED PACKS -->
+        <div class="flex flex-col gap-2 items-start pt-1">
+          <button id="btn-archive" class="btn-dark-outline py-2 px-3.5 rounded-sm text-[10px] tracking-[0.16em] uppercase cursor-pointer flex items-center gap-2">
+            <span>ARCHIVE</span>
+            <span>↺</span>
+          </button>
+          <button id="btn-packs" class="btn-dark-outline py-2 px-3.5 rounded-sm text-[10px] tracking-[0.16em] uppercase cursor-pointer flex items-center gap-2">
+            <span>THEMED PACKS</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Playable Daily Match Overlay View (Database-Driven Free-Text Input + Empty-DB Sprint Sandbox) -->
+    <section id="game-view" class="hidden w-full rounded-sm border border-[#38f2ff]/40 bg-[#0b151f]/90 backdrop-blur-md p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#708596]/25 pb-3 mb-4">
+        <div>
+          <span id="q-header-status" class="text-[9px] tracking-[0.18em] text-[#38f2ff] uppercase block">LIVE MATCH · PROMPT <span id="q-index">1</span>/<span id="q-total">7</span></span>
+          <span id="q-header-sub" class="text-[11px] text-[#8fa5b5]">Type a valid answer — rarer picks run further</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="q-timer" class="font-pixel text-xs text-[#ff4d79]">25s</span>
+          <button id="btn-exit-game" class="text-[10px] text-[#8fa5b5] hover:text-white uppercase tracking-wider cursor-pointer border border-[#708596]/30 px-2 py-1">
+            ESC
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Question Mode (Shown when window.FOOTBILLION_QUESTIONS has items) -->
+      <div id="active-question-container">
+        <h2 id="q-prompt" class="text-sm sm:text-base font-bold text-white mb-4 leading-relaxed">
+          Waiting for prompt...
+        </h2>
+
+        <!-- Free-Text Answer Form -->
+        <form id="answer-form" class="flex flex-col gap-2.5 mb-3" autocomplete="off">
+          <input
+            id="answer-input"
+            type="text"
+            placeholder="Type your answer and press Enter..."
+            class="w-full py-3 px-3.5 rounded-sm bg-[#070f17] border border-[#38f2ff]/50 text-white placeholder-[#5c7284] text-xs sm:text-sm focus:outline-none focus:border-[#38f2ff] focus:shadow-[0_0_15px_rgba(56,242,255,0.25)]"
+          />
+          <button
+            id="btn-submit-answer"
+            type="submit"
+            class="btn-coral w-full py-3 px-4 rounded-sm text-xs tracking-[0.18em] uppercase cursor-pointer">
+            SHOOT / SUBMIT ↵
+          </button>
+        </form>
+      </div>
+
+      <!-- Empty Database Notice + Pitch Sprint Demo Sandbox (Shown when window.FOOTBILLION_QUESTIONS is empty) -->
+      <div id="empty-db-container" class="hidden mb-3">
+        <div class="p-3.5 rounded-sm border border-[#ff4d79]/50 bg-[#1a111a]/85 mb-3.5">
+          <div class="font-pixel text-[10px] text-[#ff4d79] mb-2 leading-relaxed">
+            NO QUESTIONS IN DATABASE YET — WAITING FOR DB FEED
+          </div>
+          <p class="text-[11px] text-[#b8cad8] leading-relaxed mb-2">
+            Questions have been removed from the frontend so you can feed them directly from your database using:
+          </p>
+          <code class="block text-[10px] bg-[#070f17] text-[#38f2ff] p-2 rounded-sm border border-[#708596]/30 overflow-x-auto">
+            window.loadFootbillionQuestions(questionsArray)
+          </code>
+        </div>
+
+        <div class="text-[10px] tracking-[0.15em] text-[#8fa5b5] uppercase mb-2">
+          PITCH SPRINT PREVIEW · TEST PLAYER RUN ANIMATION:
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" data-demo-pts="10" class="btn-demo-run btn-dark-outline py-2.5 px-2 rounded-sm text-[10px] tracking-wider uppercase cursor-pointer">
+            +10 TAP-IN (18%)
+          </button>
+          <button type="button" data-demo-pts="30" class="btn-demo-run btn-dark-outline py-2.5 px-2 rounded-sm text-[10px] tracking-wider uppercase cursor-pointer text-[#38f2ff]">
+            +30 STARTER (36%)
+          </button>
+          <button type="button" data-demo-pts="60" class="btn-demo-run btn-dark-outline py-2.5 px-2 rounded-sm text-[10px] tracking-wider uppercase cursor-pointer text-[#ff4d79]">
+            +60 SUPER SUB (58%)
+          </button>
+          <button type="button" data-demo-pts="85" class="btn-demo-run btn-dark-outline py-2.5 px-2 rounded-sm text-[10px] tracking-wider uppercase cursor-pointer text-[#8b7cf6]">
+            +85 CULT HERO (78%)
+          </button>
+          <button type="button" data-demo-pts="100" class="btn-demo-run btn-coral col-span-2 py-2.5 px-2 rounded-sm text-[10px] tracking-wider uppercase cursor-pointer">
+            +100 ONE IN A FOOTBILLION (96% GOAL!)
+          </button>
+        </div>
+      </div>
+
+      <!-- Rarity Scale Legend -->
+      <div class="flex flex-wrap items-center justify-between gap-1 text-[9px] tracking-wider text-[#7c92a4] border-t border-[#708596]/20 pt-2.5 mb-3">
+        <span><strong class="text-[#8fa5b5]">+10</strong> TAP-IN</span>
+        <span><strong class="text-[#38f2ff]">+30</strong> STARTER</span>
+        <span><strong class="text-[#ff4d79]">+60</strong> SUPER SUB</span>
+        <span><strong class="text-[#8b7cf6]">+85</strong> CULT HERO</span>
+        <span><strong class="text-[#ffd166]">+100</strong> FOOTBILLION</span>
+      </div>
+
+      <!-- Result Banner after each shot -->
+      <div id="q-feedback" class="hidden text-xs p-3 rounded-sm border border-[#38f2ff]/40 bg-[#10202e] text-[#e6f0f5] mb-3 flex items-center justify-between">
+        <span id="q-feedback-text"></span>
+        <span id="q-feedback-pts" class="font-pixel text-[10px]"></span>
+      </div>
+
+      <div class="flex justify-between items-center text-[10px] text-[#7c92a4]">
+        <span>SCORE: <strong id="live-score" class="text-white">0</strong> / <span id="live-max-score">700</span></span>
+        <span id="live-distance" class="text-[#38f2ff]">DISTANCE: 0m</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Container for Archive / Themed Packs / Rules -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-sm border border-[#38f2ff]/40 bg-[#0d1722] p-5 text-[#e6f0f5] shadow-2xl">
+      <div class="flex items-center justify-between border-b border-[#708596]/25 pb-2.5 mb-3">
+        <h3 id="modal-title" class="font-pixel text-xs text-[#38f2ff]">ARCHIVE</h3>
+        <button id="modal-close" class="text-xs text-[#8fa5b5] hover:text-white cursor-pointer px-2 py-0.5 border border-[#708596]/30">✕</button>
+      </div>
+      <div id="modal-body" class="text-xs leading-relaxed text-[#b8cad8] space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-[#0d1824] border border-[#38f2ff] text-[#38f2ff] px-4 py-2 rounded-sm text-xs tracking-widest uppercase shadow-lg">
+    RESULT COPIED TO CLIPBOARD
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 0. DATABASE FEED INTERFACE (INJECT YOUR QUESTIONS HERE FROM YOUR BACKEND/DB)
+     * ============================================================================
+     * Expected question object schema:
+     * {
+     *   id: "q_01",
+     *   prompt: "Name a club that has won the UEFA Champions League.",
+     *   placeholder: "Type a club name...",
+     *   answers: [
+     *     {
+     *       text: "Real Madrid",
+     *       aliases: ["real", "madrid", "real madrid"],
+     *       points: 10, // Allowed values: 10, 30, 60, 85, 100
+     *       rarityLabel: "TAP-IN" // Optional custom label
+     *     }
+     *   ]
+     * }
+     */
+    window.FOOTBILLION_QUESTIONS = [];
+
+    window.loadFootbillionQuestions = function (questionsArray) {
+      if (!Array.isArray(questionsArray)) {
+        console.warn("FOOTBILLION: loadFootbillionQuestions expects an Array.");
+        return;
+      }
+      window.FOOTBILLION_QUESTIONS = questionsArray.map((q, index) => ({
+        id: q.id || `db_q_${index + 1}`,
+        prompt: String(q.prompt || ""),
+        placeholder: String(q.placeholder || "Type your answer and press Enter..."),
+        answers: Array.isArray(q.answers)
+          ? q.answers.map(ans => ({
+              text: String(ans.text || ans.canonical || ""),
+              aliases: Array.isArray(ans.aliases) ? ans.aliases : [String(ans.text || ans.canonical || "")],
+              points: Number(ans.points ?? ans.pts ?? 10),
+              rarityLabel: ans.rarityLabel ? String(ans.rarityLabel) : ""
+            }))
+          : []
+      }));
+
+      if (typeof updateDbStatusBanner === "function") {
+        updateDbStatusBanner();
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 1. PIXEL-ART STADIUM, GRANDSTAND, SPECTATORS & LEFT PLAYER RENDERER
+     * ============================================================================
+     * Renders an atmospheric retro pixel-art football stadium at twilight/night,
+     * keeping the exact moody palette, horizon ratio, and silhouette contrast
+     * of the Krillion.io reference screenshot.
+     */
+    const canvas = document.getElementById('stadium-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Kit accent colors user can cycle with the top-right shirt button
+    const KIT_THEMES = [
+      { name: 'CYAN STRIKER', primary: '#38f2ff', secondary: '#0d2b38', socks: '#38f2ff' },
+      { name: 'CORAL PHANTOM', primary: '#ff4d79', secondary: '#2d1120', socks: '#ff4d79' },
+      { name: 'GOLD BALLON', primary: '#ffd166', secondary: '#2b2210', socks: '#ffd166' },
+      { name: 'EMERALD ULTRAS', primary: '#34d399', secondary: '#0c291f', socks: '#34d399' }
+    ];
+    let currentKitIndex = 0;
+
+    // Pixel grid scale (higher = chunkier retro pixels)
+    const PX = 4;
+    let W = 0;
+    let H = 0;
+
+    // Pre-generated spectators & clouds for consistent animation
+    let spectators = [];
+    let clouds = [];
+    let stadiumStars = [];
+
+    // Dynamic Player Sprint & Dribble State on the Pitch
+    const playerRunState = {
+      progress: 0.58,         // 0.0 = far left starting spot, 0.96 = far right goal line
+      targetProgress: 0.58,   // Target pitch ratio based on answer rarity
+      sprintTimer: 0,         // > 0 when actively sprinting
+      crowdHype: 0,           // > 0 triggers stadium celebration & camera flashes
+      popupText: '',          // Floating pixel banner above player
+      popupColor: '#38f2ff',
+      popupTimer: 0,
+      stumbled: false,
+      trail: []               // Neon pixel trail particles behind player
+    };
+
+    function triggerPlayerRun(pts, customLabel = '') {
+      // Exact pitch sprint percentages: +10 (18%), +30 (36%), +60 (58%), +85 (78%), +100 (96% goal!)
+      const ratioMap = {
+        0: 0.03,
+        10: 0.18,
+        30: 0.36,
+        60: 0.58,
+        85: 0.78,
+        100: 0.96
+      };
+      const target = ratioMap[pts] !== undefined
+        ? ratioMap[pts]
+        : Math.min(0.96, Math.max(0.03, pts / 100));
+
+      // Reset player cleanly to the left starting position before sprinting right
+      playerRunState.progress = 0.0;
+      playerRunState.targetProgress = target;
+      playerRunState.sprintTimer = 2.4;
+      playerRunState.stumbled = pts === 0;
+      playerRunState.trail = [];
+
+      if (pts === 100) {
+        playerRunState.crowdHype = 4.2;
+        playerRunState.popupText = customLabel || '+100 ONE IN A FOOTBILLION!';
+        playerRunState.popupColor = '#ffd166';
+        playerRunState.popupTimer = 3.6;
+      } else if (pts === 85) {
+        playerRunState.crowdHype = 2.5;
+        playerRunState.popupText = customLabel || '+85 CULT HERO!';
+        playerRunState.popupColor = '#8b7cf6';
+        playerRunState.popupTimer = 2.8;
+      } else if (pts === 60) {
+        playerRunState.crowdHype = 1.6;
+        playerRunState.popupText = customLabel || '+60 SUPER SUB!';
+        playerRunState.popupColor = '#ff4d79';
+        playerRunState.popupTimer = 2.4;
+      } else if (pts === 30) {
+        playerRunState.crowdHype = 0.8;
+        playerRunState.popupText = customLabel || '+30 STARTER';
+        playerRunState.popupColor = '#38f2ff';
+        playerRunState.popupTimer = 2.0;
+      } else if (pts === 10) {
+        playerRunState.crowdHype = 0.3;
+        playerRunState.popupText = customLabel || '+10 TAP-IN';
+        playerRunState.popupColor = '#8fa5b5';
+        playerRunState.popupTimer = 1.8;
+      } else {
+        playerRunState.crowdHype = 0;
+        playerRunState.popupText = customLabel || '0 PTS · OFF TARGET';
+        playerRunState.popupColor = '#ff4d79';
+        playerRunState.popupTimer = 1.8;
+      }
+    }
+
+    function setSummaryPlayerPosition(totalScore, maxPossible = 700) {
+      const denom = Math.max(100, maxPossible);
+      const ratio = Math.min(0.96, Math.max(0.04, totalScore / denom));
+      playerRunState.progress = 0.0;
+      playerRunState.targetProgress = ratio;
+      playerRunState.sprintTimer = 1.8;
+      playerRunState.stumbled = totalScore === 0;
+      playerRunState.popupText = '';
+      playerRunState.popupTimer = 0;
+    }
+
+    function resizeCanvas() {
+      W = Math.max(80, Math.ceil(window.innerWidth / PX));
+      H = Math.max(60, Math.ceil(window.innerHeight / PX));
+      canvas.width = W;
+      canvas.height = H;
+      initStadiumEntities();
+    }
+
+    function initStadiumEntities() {
+      const horizonY = Math.floor(H * 0.54);
+
+      // Blocky pixel clouds in the twilight sky
+      clouds = [
+        { x: Math.floor(W * 0.14), y: Math.floor(H * 0.13), w: 28, h: 5, speed: 0.015 },
+        { x: Math.floor(W * 0.42), y: Math.floor(H * 0.09), w: 36, h: 6, speed: 0.01 },
+        { x: Math.floor(W * 0.76), y: Math.floor(H * 0.15), w: 32, h: 5, speed: 0.018 },
+        { x: Math.floor(W * 0.88), y: Math.floor(H * 0.22), w: 22, h: 4, speed: 0.012 }
+      ];
+
+      // Faint twilight stars
+      stadiumStars = [];
+      for (let i = 0; i < 24; i++) {
+        stadiumStars.push({
+          x: Math.floor((Math.sin(i * 78.233) * 0.5 + 0.5) * W),
+          y: Math.floor((Math.cos(i * 45.164) * 0.5 + 0.5) * (horizonY * 0.48)),
+          phase: i * 0.7
+        });
+      }
+
+      // Spectators (Katsojat) seated across the tiered grandstand (Katsomo)
+      spectators = [];
+      const standTopY = horizonY - 25;
+      const standBottomY = horizonY - 4;
+      const crowdColors = [
+        '#38f2ff', '#ff4d79', '#8fa5b5', '#e6f0f5',
+        '#4b6274', '#ffd166', '#6b5ce7', '#2b3d4c'
+      ];
+
+      for (let row = 0; row < 5; row++) {
+        const y = standTopY + row * 4;
+        if (y >= standBottomY) break;
+        const margin = Math.floor(W * 0.04);
+        for (let x = margin; x < W - margin; x += 3) {
+          // Leave subtle stair aisles every 28 pixel units
+          if ((x % 28) === 0 || (x % 28) === 1) continue;
+          const hash = Math.abs(Math.sin(x * 12.9898 + row * 78.233));
+          if (hash > 0.14) {
+            spectators.push({
+              x,
+              y,
+              color: crowdColors[Math.floor(hash * crowdColors.length) % crowdColors.length],
+              phase: hash * Math.PI * 2,
+              hasFlag: hash > 0.93
+            });
+          }
+        }
+      }
+    }
+
+    function drawRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+    }
+
+    function renderStadium(timeMs) {
+      const t = timeMs * 0.001;
+      const horizonY = Math.floor(H * 0.54);
+      const kit = KIT_THEMES[currentKitIndex];
+
+      // 1. TWILIGHT / NIGHT SKY GRADIENT BANDS (Pixel-stepped bands like Krillion.io)
+      const skyBands = [
+        { ratio: 0.0, color: '#141f2a' },
+        { ratio: 0.16, color: '#192633' },
+        { ratio: 0.30, color: '#1f2e3d' },
+        { ratio: 0.42, color: '#263747' }
+      ];
+      for (let i = 0; i < skyBands.length; i++) {
+        const yStart = Math.floor(H * skyBands[i].ratio);
+        const yEnd = i < skyBands.length - 1 ? Math.floor(H * skyBands[i + 1].ratio) : horizonY;
+        drawRect(0, yStart, W, yEnd - yStart, skyBands[i].color);
+      }
+
+      // Subtle twinkling stars
+      stadiumStars.forEach(s => {
+        const alpha = 0.2 + 0.25 * Math.sin(t * 2 + s.phase);
+        drawRect(s.x, s.y, 1, 1, `rgba(214, 228, 238, ${alpha.toFixed(2)})`);
+      });
+
+      // Blocky pixel clouds drifting slowly
+      clouds.forEach(c => {
+        c.x += c.speed;
+        if (c.x > W + 10) c.x = -c.w - 10;
+        drawRect(c.x + 3, c.y, c.w - 6, 2, 'rgba(54, 74, 92, 0.42)');
+        drawRect(c.x, c.y + 2, c.w, c.h - 2, 'rgba(46, 65, 82, 0.35)');
+      });
+
+      // 2. STADIUM FLOODLIGHT TOWERS & LIGHT BEAMS (Left & Right)
+      const leftTowerX = Math.floor(W * 0.10);
+      const rightTowerX = Math.floor(W * 0.90);
+      const towerBaseY = horizonY - 26;
+      const towerTopY = horizonY - 54;
+
+      [leftTowerX, rightTowerX].forEach((tx, idx) => {
+        // Tower mast silhouette
+        drawRect(tx - 1, towerTopY + 8, 2, towerBaseY - (towerTopY + 8), '#0e1720');
+        // Floodlight bank head
+        drawRect(tx - 5, towerTopY, 10, 8, '#0b131b');
+        // Glowing floodlight bulbs
+        for (let bx = -4; bx <= 3; bx += 2) {
+          drawRect(tx + bx, towerTopY + 1, 1, 2, '#e6f7ff');
+          drawRect(tx + bx, towerTopY + 4, 1, 2, '#38f2ff');
+        }
+
+        // Subtle atmospheric pixel light cone toward center pitch
+        ctx.fillStyle = 'rgba(56, 242, 255, 0.025)';
+        ctx.beginPath();
+        ctx.moveTo(tx, towerTopY + 4);
+        if (idx === 0) {
+          ctx.lineTo(Math.floor(W * 0.55), horizonY);
+          ctx.lineTo(Math.floor(W * 0.20), horizonY);
+        } else {
+          ctx.lineTo(Math.floor(W * 0.80), horizonY);
+          ctx.lineTo(Math.floor(W * 0.45), horizonY);
+        }
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // 3. GRANDSTAND / KATSOMO STRUCTURE ACROSS THE HORIZON
+      const standMargin = Math.floor(W * 0.03);
+      const standWidth = W - standMargin * 2;
+      const roofY = horizonY - 32;
+
+      // Stadium Roof Overhang & Trusses
+      drawRect(standMargin - 2, roofY, standWidth + 4, 3, '#0b131b');
+      drawRect(standMargin, roofY + 3, standWidth, 2, '#13202c');
+      // Glowing stadium rim strip under roof
+      drawRect(standMargin + 2, roofY + 5, standWidth - 4, 1, 'rgba(56, 242, 255, 0.35)');
+
+      // Back wall & tiered concrete seating steps
+      drawRect(standMargin, roofY + 6, standWidth, horizonY - (roofY + 6), '#0e1822');
+      for (let tier = 0; tier < 5; tier++) {
+        const ty = horizonY - 25 + tier * 4;
+        drawRect(standMargin + 1, ty + 2, standWidth - 2, 2, '#162432');
+      }
+
+      // 4. ANIMATED SPECTATORS / KATSOJAT IN THE STANDS
+      const hypeBoost = playerRunState.crowdHype > 0 ? 1.8 : 1.0;
+      spectators.forEach(sp => {
+        const threshold = playerRunState.crowdHype > 0 ? 0.15 : 0.72;
+        const cheerOffset = Math.sin(t * 4.2 * hypeBoost + sp.phase) > threshold ? -1 : 0;
+        // Head & shoulders pixel silhouette
+        drawRect(sp.x, sp.y + cheerOffset, 2, 2, sp.color);
+        drawRect(sp.x, sp.y + 2, 2, 1, '#0b131b');
+
+        // Occasional waving supporter scarf/flag (more active during crowd hype!)
+        if (sp.hasFlag || (playerRunState.crowdHype > 1.2 && (sp.x % 9 === 0))) {
+          const wave = Math.sin(t * 7 + sp.phase) > 0 ? 1 : -1;
+          drawRect(sp.x + 2, sp.y - 2 + cheerOffset, 1, 3, '#8fa5b5');
+          drawRect(sp.x + 2 + wave, sp.y - 2 + cheerOffset, 2, 1, kit.primary);
+        }
+      });
+
+      // Stadium camera flashes in the grandstand when rare goal/run happens
+      if (playerRunState.crowdHype > 0.5) {
+        for (let f = 0; f < 6; f++) {
+          if (Math.sin(t * 19 + f * 3.1) > 0.65) {
+            const fx = Math.floor(((Math.sin(f * 41.2 + Math.floor(t * 6)) * 0.5 + 0.5) * 0.9 + 0.05) * W);
+            const fy = horizonY - 8 - (f % 4) * 4;
+            drawRect(fx, fy, 2, 2, '#ffffff');
+          }
+        }
+      }
+
+      // Stadium Perimeter LED Advertising Boards (Pitch-side barrier)
+      const boardY = horizonY - 3;
+      drawRect(0, boardY, W, 3, '#091118');
+      for (let bx = 4; bx < W - 4; bx += 14) {
+        const pulse = Math.sin(t * 2 + bx * 0.1) > 0;
+        drawRect(bx, boardY + 1, 10, 1, pulse ? 'rgba(56, 242, 255, 0.55)' : 'rgba(255, 77, 121, 0.45)');
+      }
+
+      // 5. FOOTBALL PITCH / JALKAPALLOKENTTÄ (Lower half, dark moody emerald-slate pixel grass)
+      const pitchHeight = H - horizonY;
+      // Alternating mowed grass horizontal stripes with depth perspective
+      const stripeColors = ['#0c1c22', '#0a171d', '#09141a', '#071116'];
+      drawRect(0, horizonY, W, pitchHeight, '#09151b');
+
+      const numStripes = 7;
+      for (let s = 0; s < numStripes; s++) {
+        const y0 = horizonY + Math.floor((s / numStripes) * pitchHeight);
+        const y1 = horizonY + Math.floor(((s + 1) / numStripes) * pitchHeight);
+        const col = s % 2 === 0 ? '#0d1f26' : '#09171d';
+        drawRect(0, y0, W, y1 - y0, col);
+      }
+
+      // Crisp Pixel Pitch Markings (White/Cyan-tinted chalk lines)
+      const lineCol = 'rgba(186, 214, 226, 0.26)';
+      // Touchline along top of pitch
+      drawRect(0, horizonY + 1, W, 1, lineCol);
+
+      // Left Penalty Box perspective lines
+      const boxTopY = horizonY + Math.floor(pitchHeight * 0.08);
+      const boxBotY = horizonY + Math.floor(pitchHeight * 0.44);
+      const boxRightTopX = Math.floor(W * 0.24);
+      const boxRightBotX = Math.floor(W * 0.30);
+
+      drawRect(0, boxTopY, boxRightTopX, 1, lineCol);
+      drawRect(0, boxBotY, boxRightBotX, 1, lineCol);
+      // Angled penalty area side line (pixel steps)
+      const steps = boxBotY - boxTopY;
+      for (let i = 0; i <= steps; i++) {
+        const lx = boxRightTopX + Math.floor((i / steps) * (boxRightBotX - boxRightTopX));
+        drawRect(lx, boxTopY + i, 1, 1, lineCol);
+      }
+
+      // Center Halfway Line & Center Circle arc on right/middle
+      const midX = Math.floor(W * 0.56);
+      drawRect(midX, horizonY + 1, 1, pitchHeight, 'rgba(186, 214, 226, 0.14)');
+
+      // Left Corner Flag waving gently near touchline
+      const flagX = Math.floor(W * 0.05);
+      const flagBaseY = horizonY + 2;
+      drawRect(flagX, flagBaseY - 7, 1, 7, '#d6e4ee');
+      const flagFlutter = Math.sin(t * 5) > 0 ? 0 : 1;
+      drawRect(flagX + 1, flagBaseY - 7, 3, 2, '#ff4d79');
+      drawRect(flagX + 2, flagBaseY - 6 + flagFlutter, 2, 1, '#ff4d79');
+
+      // Right Goal Frame on the far right touchline (destination for 100-pt Footbillion runs!)
+      const goalX = Math.floor(W * 0.94);
+      const goalTopY = horizonY - 6;
+      const goalBotY = horizonY + Math.min(18, Math.floor(pitchHeight * 0.11));
+      drawRect(goalX, goalTopY, 1, goalBotY - goalTopY, '#e6f0f5');
+      drawRect(goalX, goalTopY, 5, 1, '#e6f0f5');
+      drawRect(goalX + 4, goalTopY, 1, goalBotY - goalTopY, 'rgba(230, 240, 245, 0.45)');
+      // Net mesh pixels
+      for (let ny = goalTopY + 2; ny < goalBotY; ny += 2) {
+        drawRect(goalX + 1, ny, 3, 1, 'rgba(143, 165, 181, 0.25)');
+      }
+
+      // 6. UPDATE & DRAW DYNAMIC RUNNING FOOTBALL PLAYER (Starts on Left, sprints right based on rarity!)
+      const dt = 0.016;
+      if (playerRunState.crowdHype > 0) playerRunState.crowdHype = Math.max(0, playerRunState.crowdHype - dt);
+      if (playerRunState.popupTimer > 0) playerRunState.popupTimer = Math.max(0, playerRunState.popupTimer - dt);
+
+      const diff = playerRunState.targetProgress - playerRunState.progress;
+      const isRunning = Math.abs(diff) > 0.003;
+      if (isRunning) {
+        // Smooth deceleration sprint toward target distance
+        playerRunState.progress += diff * 0.068;
+      } else {
+        playerRunState.progress = playerRunState.targetProgress;
+      }
+
+      const startX = Math.max(12, Math.floor(W * 0.12));
+      const maxEndX = Math.floor(W * 0.92);
+      const playerX = Math.floor(startX + playerRunState.progress * (maxEndX - startX));
+      const playerFootY = horizonY + Math.min(26, Math.floor(pitchHeight * 0.14));
+
+      // Spawn glowing pixel speed trail when sprinting
+      if (isRunning && playerRunState.targetProgress > 0.25) {
+        playerRunState.trail.push({
+          x: playerX + 2,
+          y: playerFootY - 6 - Math.floor(Math.random() * 10),
+          life: 1.0,
+          color: playerRunState.targetProgress >= 0.85 ? '#ffd166' : kit.primary
+        });
+      }
+
+      // Draw & fade trail particles
+      for (let i = playerRunState.trail.length - 1; i >= 0; i--) {
+        const p = playerRunState.trail[i];
+        p.life -= 0.06;
+        if (p.life <= 0) {
+          playerRunState.trail.splice(i, 1);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.life * 0.65);
+          ctx.fillRect(Math.floor(p.x), Math.floor(p.y), 2, 1);
+          ctx.globalAlpha = 1.0;
+        }
+      }
+
+      drawPixelFootballer(playerX, playerFootY, t, kit, isRunning, playerRunState.stumbled);
+    }
+
+    function drawPixelFootballer(px, footY, t, kit, isRunning = false, stumbled = false) {
+      // Running stride cycle vs idle athletic bounce
+      const stride = isRunning ? Math.sin(t * 24) : 0;
+      const bob = isRunning
+        ? Math.abs(Math.round(stride)) * -1
+        : (Math.sin(t * 3.2) > 0.35 ? -1 : 0);
+      const y = footY - 22 + bob + (stumbled && !isRunning ? 2 : 0);
+
+      // Ground contact shadow under player & ball
+      drawRect(px - 4, footY, 13, 2, 'rgba(3, 8, 12, 0.75)');
+      drawRect(px + 10, footY, 5, 2, 'rgba(3, 8, 12, 0.75)');
+
+      // --- PLAYER PIXEL SPRITE (11x22 pixel art silhouette with glowing kit trim) ---
+      const darkBody = '#091119';
+      const skinTone = '#8ea3b4';
+
+      // Head & Hair (tilted slightly forward when sprinting)
+      const lean = isRunning ? 1 : 0;
+      drawRect(px + 2 + lean, y, 4, 1, '#070d14');
+      drawRect(px + 2 + lean, y + 1, 4, 4, skinTone);
+      drawRect(px + 5 + lean, y + 2, 1, 1, '#070d14');
+
+      // Neck
+      drawRect(px + 3 + lean, y + 5, 2, 1, skinTone);
+
+      // Jersey Torso
+      drawRect(px + 1, y + 6, 6, 7, darkBody);
+      drawRect(px + 1, y + 6, 6, 1, kit.primary);
+      drawRect(px + 2, y + 8, 4, 1, kit.primary);
+      drawRect(px + 1, y + 12, 6, 1, kit.primary);
+
+      // Arms pumping while sprinting
+      const armSwing = isRunning ? Math.round(stride * 2) : 0;
+      drawRect(px - 1 - armSwing, y + 7, 2, 4, darkBody);
+      drawRect(px - 1 - armSwing, y + 11, 1, 2, skinTone);
+      drawRect(px + 7 + armSwing, y + 7, 2, 4, darkBody);
+      drawRect(px + 8 + armSwing, y + 11, 1, 2, skinTone);
+
+      // Shorts
+      drawRect(px + 1, y + 13, 6, 3, '#060c12');
+      drawRect(px + 1, y + 14, 1, 2, kit.primary);
+
+      // Legs (Animated running stride vs planted stance)
+      const leftStep = isRunning ? Math.round(stride * 2) : 0;
+      const rightStep = isRunning ? -Math.round(stride * 2) : 0;
+
+      // Left Leg
+      drawRect(px + 1 + leftStep, y + 16, 2, 2, skinTone);
+      drawRect(px + 1 + leftStep, y + 18, 2, 3, kit.socks);
+      drawRect(px + 1 + leftStep, y + 21 - bob, 3, 1, '#ffffff');
+
+      // Right Leg
+      drawRect(px + 5 + rightStep, y + 16, 2, 2, skinTone);
+      drawRect(px + 5 + rightStep, y + 18, 2, 3, kit.socks);
+      drawRect(px + 5 + rightStep, y + 21 - bob, 3, 1, '#ffffff');
+
+      // --- DRIBBLED FOOTBALL AT PLAYER'S FEET ---
+      const dribbleOffset = isRunning ? Math.abs(Math.round(Math.sin(t * 24) * 2)) : 0;
+      const ballX = px + 10 + dribbleOffset;
+      const ballY = footY - 4 - (isRunning ? Math.abs(Math.round(stride)) : 0);
+      drawRect(ballX + 1, ballY, 2, 4, '#ffffff');
+      drawRect(ballX, ballY + 1, 4, 2, '#ffffff');
+      drawRect(ballX + 1, ballY + 1, 1, 1, '#091119');
+      drawRect(ballX + 2, ballY + 2, 1, 1, '#091119');
+
+      // Floating Rarity Callout Banner above Player on Canvas
+      if (playerRunState.popupTimer > 0 && playerRunState.popupText) {
+        ctx.font = 'bold 5px "Space Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#070e15';
+        ctx.fillText(playerRunState.popupText, px + 5, y - 4);
+        ctx.fillStyle = playerRunState.popupColor;
+        ctx.fillText(playerRunState.popupText, px + 4, y - 5);
+      }
+    }
+
+    function animate(timeMs) {
+      renderStadium(timeMs);
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    requestAnimationFrame(animate);
+
+    /**
+     * ============================================================================
+     * 2. RETRO WEB AUDIO SYNTH (Optional subtle stadium/UI click chimes)
+     * ============================================================================
+     */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.08, type = 'square', gainVal = 0.04) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio autoplay blocks
+      }
+    }
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+      if (soundEnabled) playTone(520, 0.09);
+    });
+
+    // Cycle Kit Color Button
+    document.getElementById('btn-kit').addEventListener('click', () => {
+      currentKitIndex = (currentKitIndex + 1) % KIT_THEMES.length;
+      const kit = KIT_THEMES[currentKitIndex];
+      const badge = document.getElementById('kit-badge');
+      badge.textContent = `KIT: ${kit.name}`;
+      badge.style.borderColor = kit.primary;
+      badge.style.color = kit.primary;
+      playTone(660, 0.08);
+      showToast(`PLAYER KIT: ${kit.name}`);
+    });
+
+    /**
+     * ============================================================================
+     * 3. DASHBOARD STATE, MATCH LOG & TIER TABLE RENDERING
+     * ============================================================================
+     */
+    let currentPromptsData = [
+      { pts: 85, depth: 78, color: '#8b7cf6', label: 'P1', answer: 'Pick 1 (+85)' },
+      { pts: 30, depth: 36, color: '#38f2ff', label: 'P2', answer: 'Pick 2 (+30)' },
+      { pts: 100, depth: 94, color: '#ffd166', label: 'P3', answer: 'Pick 3 (+100)' },
+      { pts: 30, depth: 36, color: '#38f2ff', label: 'P4', answer: 'Pick 4 (+30)' },
+      { pts: 60, depth: 58, color: '#ff4d79', label: 'P5', answer: 'Pick 5 (+60)' },
+      { pts: 85, depth: 78, color: '#8b7cf6', label: 'P6', answer: 'Pick 6 (+85)' },
+      { pts: 45, depth: 46, color: '#38f2ff', label: 'P7', answer: 'Pick 7 (+45)' }
+    ];
+
+    const TIERS = [
+      { min: 0, max: 100, range: '0-100', color: '#7c92a4', desc: 'Tap-In (+10). Plenty of pitch left out there.' },
+      { min: 101, max: 250, range: '101-250', color: '#38f2ff', desc: 'Starter (+30). Passing with the first team.' },
+      { min: 251, max: 420, range: '251-420', color: '#ff4d79', desc: 'Super Sub (+60). Clinical finish into the corner.' },
+      { min: 421, max: 599, range: '421-599', color: '#8b7cf6', desc: 'Cult Hero (+85). Deep solo run across the pitch.' },
+      { min: 600, max: 700, range: '600+', color: '#ffd166', desc: 'One in a Footbillion (+100). Full-pitch legend.' }
+    ];
+
+    function renderDashboard(score = 435, promptCount = 7) {
+      const maxPossible = Math.max(100, promptCount * 100);
+      // Update score & total meters run
+      document.getElementById('total-score').textContent = score;
+      document.getElementById('score-submetric').textContent = `${score}m / ${maxPossible}m RUN`;
+
+      // Update player position on the pitch to reflect total distance run
+      setSummaryPlayerPosition(score, maxPossible);
+
+      // Update Bell Curve Marker X position (0..maxPossible -> 10..450)
+      const clamped = Math.max(15, Math.min(maxPossible - 15, score));
+      const markerX = Math.round((clamped / maxPossible) * 450);
+      const norm = (markerX - 235) / 95;
+      const bellY = Math.round(74 - 64 * Math.exp(-0.5 * norm * norm));
+      const marker = document.getElementById('you-marker');
+      marker.setAttribute('transform', `translate(${markerX}, 0)`);
+      marker.querySelector('line').setAttribute('y1', bellY);
+      marker.querySelector('circle').setAttribute('cy', bellY);
+
+      // Update Percentile
+      const pct = Math.min(99, Math.max(4, Math.round((score / (maxPossible * 0.8)) * 98)));
+      document.getElementById('percentile-text').textContent = `BETTER THAN ${pct}% OF TODAY'S PLAYERS`;
+
+      // Render Match Log Drops (Clickable to replay that specific run on the pitch!)
+      const logContainer = document.getElementById('match-log-nodes');
+      const numbersContainer = document.getElementById('match-log-numbers');
+      logContainer.innerHTML = '';
+      numbersContainer.innerHTML = '';
+
+      currentPromptsData.forEach((item, idx) => {
+        const col = document.createElement('button');
+        col.type = 'button';
+        col.title = item.answer || `Replay ${item.pts} pts run`;
+        col.className = 'relative h-full flex flex-col items-center cursor-pointer group bg-transparent border-0 p-0';
+        col.style.width = '18px';
+
+        // Vertical drop line
+        const line = document.createElement('div');
+        line.style.width = '1px';
+        line.style.height = `${item.depth}%`;
+        line.style.background = `linear-gradient(to bottom, transparent, ${item.color})`;
+
+        // Pixel Football Node
+        const node = document.createElement('div');
+        node.style.marginTop = '-4px';
+        node.className = 'transition-transform group-hover:scale-125';
+        node.style.filter = `drop-shadow(0 0 6px ${item.color})`;
+        node.innerHTML = `
+          <svg width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges">
+            <rect x="3" y="1" width="4" height="8" fill="${item.color}"/>
+            <rect x="1" y="3" width="8" height="4" fill="${item.color}"/>
+            <rect x="2" y="2" width="6" height="6" fill="${item.color}"/>
+            <rect x="4" y="4" width="2" height="2" fill="#0c1620"/>
+          </svg>
+        `;
+
+        col.addEventListener('click', () => {
+          playTone(540, 0.08);
+          triggerPlayerRun(item.pts, item.answer || `+${item.pts} PTS`);
+          showToast(`REPLAYING: ${item.answer || '+' + item.pts + ' PTS'}`);
+        });
+
+        col.appendChild(line);
+        col.appendChild(node);
+        logContainer.appendChild(col);
+
+        const numSpan = document.createElement('span');
+        numSpan.textContent = String(idx + 1);
+        numbersContainer.appendChild(numSpan);
+      });
+
+      // Render Tier List ("THE SCOUTING REPORT")
+      const tierContainer = document.getElementById('tier-list');
+      tierContainer.innerHTML = '';
+      TIERS.forEach(t => {
+        const isCurrent = score >= t.min && score <= t.max;
+        const row = document.createElement('div');
+        row.className = `py-2 flex items-center gap-3 ${isCurrent ? 'text-white font-bold' : 'text-[#6c8294]'}`;
+
+        row.innerHTML = `
+          <span class="w-4 flex justify-center shrink-0">
+            <svg width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges">
+              <rect x="3" y="1" width="4" height="8" fill="${t.color}"/>
+              <rect x="1" y="3" width="8" height="4" fill="${t.color}"/>
+              <rect x="4" y="4" width="2" height="2" fill="#0b141c"/>
+            </svg>
+          </span>
+          <span class="w-16 shrink-0 text-[10px] font-bold" style="color: ${t.color}">${t.range}</span>
+          <span class="text-[10.5px] leading-snug">${t.desc}</span>
+        `;
+        tierContainer.appendChild(row);
+      });
+    }
+
+    renderDashboard(435, 7);
+
+    /**
+     * ============================================================================
+     * 4. DATABASE-DRIVEN DAILY MATCH (NO HARDCODED QUESTIONS · +10/+30/+60/+85/+100)
+     * ============================================================================
+     */
+    const RARITY_TIERS = {
+      10:  { name: 'TAP-IN', depth: 18, color: '#8fa5b5' },
+      30:  { name: 'STARTER', depth: 36, color: '#38f2ff' },
+      60:  { name: 'SUPER SUB', depth: 58, color: '#ff4d79' },
+      85:  { name: 'CULT HERO', depth: 78, color: '#8b7cf6' },
+      100: { name: 'ONE IN A FOOTBILLION', depth: 94, color: '#ffd166' }
+    };
+
+    function getActiveQuestions() {
+      return Array.isArray(window.FOOTBILLION_QUESTIONS) ? window.FOOTBILLION_QUESTIONS : [];
+    }
+
+    function updateDbStatusBanner() {
+      const questions = getActiveQuestions();
+      const topBtnSpan = document.querySelector('#btn-play-top span');
+      if (topBtnSpan) {
+        topBtnSpan.textContent = questions.length > 0
+          ? `⚽ PLAY DAILY MATCH (${questions.length} DB PROMPTS)`
+          : `⚽ PLAY DAILY MATCH (DB FEED READY · SANDBOX)`;
+      }
+    }
+    updateDbStatusBanner();
+
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function matchUserAnswer(rawInput, questionObj) {
+      const cleaned = normalizeText(rawInput);
+      if (!cleaned || !questionObj || !Array.isArray(questionObj.answers)) return null;
+
+      for (const item of questionObj.answers) {
+        const candidates = [item.text, ...(Array.isArray(item.aliases) ? item.aliases : [])].filter(Boolean);
+        for (const alias of candidates) {
+          const normAlias = normalizeText(alias);
+          if (!normAlias) continue;
+          if (cleaned === normAlias) {
+            return item;
+          }
+          // Allow close substring match if user typed >= 5 chars
+          if (
+            cleaned.length >= 5 &&
+            (normAlias.includes(cleaned) || cleaned.includes(normAlias)) &&
+            Math.abs(normAlias.length - cleaned.length) <= 4
+          ) {
+            return item;
+          }
+        }
+      }
+      return null;
+    }
+
+    let qIdx = 0;
+    let liveTotal = 0;
+    let newLogEntries = [];
+    let timerInterval = null;
+    let timeLeft = 25;
+    let isTransitioning = false;
+
+    const resultsView = document.getElementById('results-view');
+    const gameView = document.getElementById('game-view');
+    const heroPlayBanner = document.getElementById('hero-play-banner');
+    const activeQuestionContainer = document.getElementById('active-question-container');
+    const emptyDbContainer = document.getElementById('empty-db-container');
+    const answerForm = document.getElementById('answer-form');
+    const answerInput = document.getElementById('answer-input');
+    const feedbackBox = document.getElementById('q-feedback');
+
+    function startLiveMatch() {
+      playTone(440, 0.08);
+      setTimeout(() => playTone(660, 0.1), 80);
+      clearInterval(timerInterval);
+
+      qIdx = 0;
+      liveTotal = 0;
+      newLogEntries = [];
+      isTransitioning = false;
+
+      resultsView.classList.add('hidden');
+      heroPlayBanner.classList.add('hidden');
+      gameView.classList.remove('hidden');
+      feedbackBox.classList.add('hidden');
+
+      // Reset player cleanly to the left edge of the pitch
+      playerRunState.progress = 0.0;
+      playerRunState.targetProgress = 0.0;
+      playerRunState.popupText = '';
+
+      const questions = getActiveQuestions();
+      if (questions.length === 0) {
+        // Show Empty Database notice + Interactive Pitch Sprint Sandbox
+        activeQuestionContainer.classList.add('hidden');
+        emptyDbContainer.classList.remove('hidden');
+        document.getElementById('match-status-label').textContent = 'DB FEED EMPTY';
+        document.getElementById('q-header-status').textContent = 'DATABASE MODE · 0 QUESTIONS LOADED';
+        document.getElementById('q-header-sub').textContent = 'Test player sprint animations below or load DB questions';
+        document.getElementById('q-timer').textContent = '--';
+        document.getElementById('live-score').textContent = '0';
+        document.getElementById('live-max-score').textContent = '700';
+        document.getElementById('live-distance').textContent = 'DISTANCE: 0m';
+        return;
+      }
+
+      // Database questions are loaded: launch free-text trivia round
+      emptyDbContainer.classList.add('hidden');
+      activeQuestionContainer.classList.remove('hidden');
+      document.getElementById('match-status-label').textContent = 'MATCH #142 LIVE';
+      document.getElementById('q-header-status').innerHTML = `LIVE MATCH · PROMPT <span id="q-index">1</span>/<span id="q-total">${questions.length}</span>`;
+      document.getElementById('q-header-sub').textContent = 'Type a valid answer — rarer picks run further';
+      document.getElementById('live-max-score').textContent = String(questions.length * 100);
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const questions = getActiveQuestions();
+      if (questions.length === 0) return;
+
+      clearInterval(timerInterval);
+      isTransitioning = false;
+      timeLeft = 25;
+      document.getElementById('q-timer').textContent = `${timeLeft}s`;
+      const idxEl = document.getElementById('q-index');
+      const totEl = document.getElementById('q-total');
+      if (idxEl) idxEl.textContent = String(qIdx + 1);
+      if (totEl) totEl.textContent = String(questions.length);
+
+      document.getElementById('live-score').textContent = String(liveTotal);
+      document.getElementById('live-distance').textContent = `DISTANCE: ${liveTotal}m`;
+
+      feedbackBox.classList.add('hidden');
+      answerInput.disabled = false;
+      answerInput.value = '';
+      document.getElementById('btn-submit-answer').disabled = false;
+
+      const q = questions[qIdx];
+      document.getElementById('q-prompt').textContent = q.prompt;
+      answerInput.placeholder = q.placeholder || 'Type your answer and press Enter...';
+
+      setTimeout(() => answerInput.focus(), 40);
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('q-timer').textContent = `${timeLeft}s`;
+        if (timeLeft <= 0) {
+          evaluateSubmission('', true);
+        }
+      }, 1000);
+    }
+
+    function evaluateSubmission(rawText, timedOut = false) {
+      const questions = getActiveQuestions();
+      if (isTransitioning || questions.length === 0) return;
+      isTransitioning = true;
+      clearInterval(timerInterval);
+
+      answerInput.disabled = true;
+      document.getElementById('btn-submit-answer').disabled = true;
+
+      const q = questions[qIdx];
+      const matched = timedOut ? null : matchUserAnswer(rawText, q);
+
+      let pts = 0;
+      let depth = 10;
+      let color = '#ff4d79';
+      let labelText = '';
+
+      if (matched) {
+        pts = [10, 30, 60, 85, 100].includes(matched.points) ? matched.points : 10;
+        const tierInfo = RARITY_TIERS[pts];
+        const rarityTitle = matched.rarityLabel || tierInfo.name;
+        depth = tierInfo.depth;
+        color = tierInfo.color;
+        labelText = `${matched.text.toUpperCase()} · ${rarityTitle}`;
+        playTone(pts === 100 ? 980 : pts >= 60 ? 780 : 580, 0.14);
+        triggerPlayerRun(pts, `+${pts} ${rarityTitle}!`);
+      } else {
+        pts = 0;
+        depth = 8;
+        color = '#647a8c';
+        labelText = timedOut ? 'TIME EXPIRED · MISSED SHOT' : `"${rawText.toUpperCase()}" · OFF TARGET`;
+        playTone(180, 0.18, 'sawtooth', 0.05);
+        triggerPlayerRun(0, '0 PTS · OFF TARGET');
+      }
+
+      liveTotal += pts;
+      document.getElementById('live-score').textContent = String(liveTotal);
+      document.getElementById('live-distance').textContent = `DISTANCE: ${liveTotal}m`;
+
+      feedbackBox.classList.remove('hidden');
+      feedbackBox.style.borderColor = color;
+      document.getElementById('q-feedback-text').textContent = labelText;
+      const ptsEl = document.getElementById('q-feedback-pts');
+      ptsEl.textContent = `+${pts} PTS`;
+      ptsEl.style.color = color;
+
+      newLogEntries.push({
+        pts,
+        depth,
+        color,
+        label: `P${qIdx + 1}`,
+        answer: matched ? `${matched.text} (+${pts})` : 'Miss (+0)'
+      });
+
+      setTimeout(() => {
+        qIdx++;
+        if (qIdx < questions.length) {
+          renderQuestion();
+        } else {
+          finishLiveMatch();
+        }
+      }, 1750);
+    }
+
+    // Empty-DB Sandbox Run Buttons (+10, +30, +60, +85, +100)
+    document.querySelectorAll('.btn-demo-run').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pts = parseInt(btn.getAttribute('data-demo-pts'), 10) || 10;
+        const tierInfo = RARITY_TIERS[pts] || RARITY_TIERS[10];
+        playTone(pts === 100 ? 980 : pts >= 60 ? 780 : 580, 0.14);
+        triggerPlayerRun(pts, `+${pts} ${tierInfo.name}!`);
+
+        document.getElementById('live-score').textContent = String(pts);
+        document.getElementById('live-distance').textContent = `DISTANCE: ${pts}m`;
+
+        feedbackBox.classList.remove('hidden');
+        feedbackBox.style.borderColor = tierInfo.color;
+        document.getElementById('q-feedback-text').textContent = `DEMO SPRINT · ${tierInfo.name}`;
+        const ptsEl = document.getElementById('q-feedback-pts');
+        ptsEl.textContent = `+${pts} PTS`;
+        ptsEl.style.color = tierInfo.color;
+      });
+    });
+
+    answerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = answerInput.value.trim();
+      if (!val) {
+        answerInput.focus();
+        return;
+      }
+      evaluateSubmission(val, false);
+    });
+
+    function finishLiveMatch() {
+      const questions = getActiveQuestions();
+      const count = Math.max(1, questions.length);
+      gameView.classList.add('hidden');
+      resultsView.classList.remove('hidden');
+      heroPlayBanner.classList.remove('hidden');
+      document.getElementById('match-status-label').textContent = 'MATCH #142 COMPLETE';
+      currentPromptsData = newLogEntries;
+      renderDashboard(liveTotal, count);
+      showToast(`FULL TIME! ${liveTotal} PTS · ${liveTotal}m RUN`);
+    }
+
+    document.getElementById('btn-play-live').addEventListener('click', startLiveMatch);
+    document.getElementById('btn-play-top').addEventListener('click', startLiveMatch);
+    document.getElementById('btn-exit-game').addEventListener('click', () => {
+      clearInterval(timerInterval);
+      gameView.classList.add('hidden');
+      resultsView.classList.remove('hidden');
+      heroPlayBanner.classList.remove('hidden');
+      document.getElementById('match-status-label').textContent = 'MATCH #142 COMPLETE';
+      const currentDisplayedScore = parseInt(document.getElementById('total-score').textContent, 10) || 435;
+      setSummaryPlayerPosition(currentDisplayedScore, Math.max(100, currentPromptsData.length * 100));
+    });
+
+    /**
+     * ============================================================================
+     * 5. CLIPBOARD COPY, MODALS & TOAST HELPERS
+     * ============================================================================
+     */
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 2200);
+    }
+
+    function copyResultText() {
+      const score = document.getElementById('total-score').textContent;
+      const pctText = document.getElementById('percentile-text').textContent;
+      const nodesStr = currentPromptsData.map(p => {
+        if (p.pts === 100) return '🟡';
+        if (p.pts === 85) return '🟣';
+        if (p.pts === 60) return '🔴';
+        if (p.pts === 30) return '🔵';
+        if (p.pts === 10) return '⚪';
+        return '⚫';
+      }).join('');
+      const shareStr = `FOOTBILLION #142 ⚽\nScore: ${score}/700 (${pctText})\n${nodesStr}\nPlay at footbillion.io`;
+
+      const temp = document.createElement('textarea');
+      temp.value = shareStr;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        playTone(740, 0.08);
+        showToast('RESULT COPIED TO CLIPBOARD');
+      } catch (err) {
+        showToast('READY TO SHARE');
+      }
+      document.body.removeChild(temp);
+    }
+
+    document.getElementById('btn-copy').addEventListener('click', copyResultText);
+    document.getElementById('btn-share').addEventListener('click', copyResultText);
+
+    // Modals
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+
+    function openModal(title, htmlContent) {
+      playTone(480, 0.06);
+      modalTitle.textContent = title;
+      modalBody.innerHTML = htmlContent;
+      modalBackdrop.classList.remove('hidden');
+    }
+
+    document.getElementById('modal-close').addEventListener('click', () => {
+      modalBackdrop.classList.add('hidden');
+    });
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.add('hidden');
+    });
+
+    document.getElementById('btn-archive').addEventListener('click', () => {
+      openModal('MATCH ARCHIVE', `
+        <div class="flex justify-between py-1.5 border-b border-[#708596]/20">
+          <span>MATCH #141 · EUROPEAN NIGHTS</span>
+          <span class="text-[#38f2ff] font-bold">412 PTS</span>
+        </div>
+        <div class="flex justify-between py-1.5 border-b border-[#708596]/20">
+          <span>MATCH #140 · WORLD CUP LEGENDS</span>
+          <span class="text-[#ff4d79] font-bold">468 PTS</span>
+        </div>
+        <div class="flex justify-between py-1.5">
+          <span>MATCH #139 · NORDIC DERBY</span>
+          <span class="text-[#8fa5b5] font-bold">310 PTS</span>
+        </div>
+      `);
+    });
+
+    document.getElementById('btn-packs').addEventListener('click', () => {
+      openModal('THEMED PACKS', `
+        <p>Challenge yourself with curated football trivia packs:</p>
+        <div class="p-2.5 border border-[#38f2ff]/30 bg-[#101e2b] rounded-sm flex justify-between items-center">
+          <div>
+            <div class="text-white font-bold">VEIKKAUSLIIGA & HUUHKAJAT</div>
+            <div class="text-[10px] text-[#7c92a4]">Finnish football deep cuts</div>
+          </div>
+          <span class="text-[#38f2ff] text-[10px]">INCLUDED</span>
+        </div>
+        <div class="p-2.5 border border-[#ff4d79]/30 bg-[#101e2b] rounded-sm flex justify-between items-center">
+          <div>
+            <div class="text-white font-bold">90s SERIE A & CHAMPIONS</div>
+            <div class="text-[10px] text-[#7c92a4]">Retro stadium classics</div>
+          </div>
+          <span class="text-[#ff4d79] text-[10px]">NEW</span>
+        </div>
+      `);
+    });
+
+    const openRules = () => {
+      openModal('HOW TO PLAY FOOTBILLION', `
+        <p><strong class="text-white">7 PROMPTS · TYPE YOUR OWN ANSWER · 25s EACH</strong></p>
+        <p>No multiple choice! Type any valid football answer. The rarer your pick, the further your striker sprints across the pitch:</p>
+        <div class="space-y-1 text-[11px] bg-[#081018] p-2.5 rounded-sm border border-[#708596]/25">
+          <div><strong class="text-[#8fa5b5]">+10 PTS</strong> — Tap-In (Common pick)</div>
+          <div><strong class="text-[#38f2ff]">+30 PTS</strong> — Starter (Solid pick)</div>
+          <div><strong class="text-[#ff4d79]">+60 PTS</strong> — Super Sub (Rare pick)</div>
+          <div><strong class="text-[#8b7cf6]">+85 PTS</strong> — Cult Hero (Deep cut)</div>
+          <div><strong class="text-[#ffd166]">+100 PTS</strong> — One in a Footbillion (Ultra-rare!)</div>
+        </div>
+        <p class="text-[#38f2ff]">Tip: Click any of the 7 Match Log nodes on the scoreboard to replay that sprint on the stadium pitch!</p>
+      `);
+    };
+
+    document.getElementById('btn-settings').addEventListener('click', openRules);
+    document.getElementById('btn-menu').addEventListener('click', openRules);
+  </script>
+</body>
+</html>

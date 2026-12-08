@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FOOTBILLION — Daily Pitch Trivia</title>
-  <script src="src/autocorrect.js"></script>
+  <script src="../autocorrect.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -562,19 +562,26 @@
         console.warn("FOOTBILLION: loadFootbillionQuestions expects an Array.");
         return;
       }
-      window.FOOTBILLION_QUESTIONS = questionsArray.map((q, index) => ({
-        id: q.id || `db_q_${index + 1}`,
-        prompt: String(q.prompt || ""),
-        placeholder: String(q.placeholder || "Type your answer and press Enter..."),
-        answers: Array.isArray(q.answers)
-          ? q.answers.map(ans => ({
-              text: String(ans.text || ans.canonical || ""),
-              aliases: Array.isArray(ans.aliases) ? ans.aliases : [String(ans.text || ans.canonical || "")],
-              points: Number(ans.points ?? ans.pts ?? 10),
-              rarityLabel: ans.rarityLabel ? String(ans.rarityLabel) : ""
-            }))
-          : []
-      }));
+      window.FOOTBILLION_QUESTIONS = questionsArray.map((q, index) => {
+        const answers = Array.isArray(q.answers)
+          ? q.answers
+          : Array.isArray(q.vastaukset)
+            ? q.vastaukset
+            : [];
+        return {
+          id: q.id || `db_q_${index + 1}`,
+          prompt: String(q.prompt || ""),
+          placeholder: String(q.placeholder || "Type your answer and press Enter..."),
+          answers: answers.map(ans => ({
+            text: String(ans.text || ans.canonical || ""),
+            aliases: Array.isArray(ans.aliases) ? ans.aliases : [String(ans.text || ans.canonical || "")],
+            points: Number(ans.points ?? ans.pts ?? 10),
+            rarityLabel: ans.rarityLabel
+              ? String(ans.rarityLabel)
+              : String(ans.rarity_label || "")
+          }))
+        };
+      });
 
       if (typeof updateDbStatusBanner === "function") {
         updateDbStatusBanner();
@@ -1274,6 +1281,10 @@
       const cleaned = normalizeText(rawInput);
       if (!cleaned || !questionObj || !Array.isArray(questionObj.answers)) return null;
 
+      if (typeof window.findMatchingAnswer === 'function') {
+        return window.findMatchingAnswer(rawInput, questionObj.answers);
+      }
+
       for (const item of questionObj.answers) {
         const candidates = [item.text, ...(Array.isArray(item.aliases) ? item.aliases : [])].filter(Boolean);
         for (const alias of candidates) {
@@ -1395,14 +1406,28 @@
     function evaluateSubmission(rawText, timedOut = false) {
       const questions = getActiveQuestions();
       if (isTransitioning || questions.length === 0) return;
-      isTransitioning = true;
-      clearInterval(timerInterval);
-
-      answerInput.disabled = true;
-      document.getElementById('btn-submit-answer').disabled = true;
 
       const q = questions[qIdx];
       const matched = timedOut ? null : matchUserAnswer(rawText, q);
+
+      if (!matched && !timedOut) {
+        const color = '#ff4d79';
+        playTone(180, 0.18, 'sawtooth', 0.05);
+        feedbackBox.classList.remove('hidden');
+        feedbackBox.style.borderColor = color;
+        document.getElementById('q-feedback-text').textContent = 'WRONG ANSWER · TRY AGAIN';
+        const ptsEl = document.getElementById('q-feedback-pts');
+        ptsEl.textContent = 'TRY AGAIN';
+        ptsEl.style.color = color;
+        answerInput.value = '';
+        answerInput.focus();
+        return;
+      }
+
+      isTransitioning = true;
+      clearInterval(timerInterval);
+      answerInput.disabled = true;
+      document.getElementById('btn-submit-answer').disabled = true;
 
       let pts = 0;
       let depth = 10;
@@ -1627,6 +1652,27 @@
 
     document.getElementById('btn-settings').addEventListener('click', openRules);
     document.getElementById('btn-menu').addEventListener('click', openRules);
+
+    fetch('hae_kysymykset.php?ottelu=142', { cache: 'no-store' })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`Kysymysten haku epäonnistui (HTTP ${response.status})`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        if (!data || !Array.isArray(data.kysymykset)) {
+          throw new Error('Kysymysten palvelin palautti virheellisen vastauksen');
+        }
+        window.loadFootbillionQuestions(data.kysymykset);
+      })
+      .catch(error => {
+        console.error('FOOTBILLION: tietokantakysymysten lataus epäonnistui.', error);
+        const topBtnSpan = document.querySelector('#btn-play-top span');
+        if (topBtnSpan) {
+          topBtnSpan.textContent = '⚽ DATABASE CONNECTION FAILED';
+        }
+      });
   </script>
 </body>
 </html>

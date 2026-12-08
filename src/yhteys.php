@@ -1,12 +1,14 @@
 <?php
+declare(strict_types=1);
 
-$host = 'localhost';
-$db   = 'peli';
-$user = 'root';
-$pass = 'root';
+$host = getenv('DB_HOST') ?: '127.0.0.1';
+$port = (int)(getenv('DB_PORT') ?: 3306);
+$db   = getenv('DB_NAME') ?: 'peli';
+$user = getenv('DB_USER') ?: 'root';
+$pass = getenv('DB_PASSWORD') ?: 'root';
 $charset = 'utf8mb4';
 
-$dsn = "mysql:host=$host;dbname=$db;charset=$charset";
+$dsn = "mysql:host={$host};port={$port};dbname={$db};charset={$charset}";
 
 $options = [
     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
@@ -18,10 +20,12 @@ try {
     $pdo = new PDO($dsn, $user, $pass, $options);
 } catch (\PDOException $e) {
     http_response_code(500);
-    header('Content-Type: application/json; charset=utf-8');
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+    }
     echo json_encode([
-        'error' => 'Tietokantayhteys epäonnistui',
-        'details' => $e->getMessage()
-    ]);
+        'error'   => 'Tietokantayhteys epäonnistui',
+        'details' => $e->getMessage(),
+    ], JSON_UNESCAPED_UNICODE);
     exit;
 }

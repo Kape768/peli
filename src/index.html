@@ -416,6 +416,32 @@
     [class*="border-[#708596]"] {
       border-color: rgba(105, 139, 201, 0.36) !important;
     }
+
+    @media (min-width: 701px) and (max-width: 2200px) {
+      /* Fit the full split-screen game onto smaller 21-inch-class desktops. */
+      body {
+        zoom: 0.9;
+      }
+
+      .question-hud {
+        left: 52%;
+      }
+
+      .question-hud > div:first-child {
+        position: relative;
+        z-index: 40;
+        min-width: 92px;
+        padding: 10px 12px;
+        border: 1px solid rgba(105, 159, 245, 0.28);
+        border-radius: 2px;
+        background: rgba(5, 15, 36, 0.72);
+      }
+
+      #live-points {
+        font-size: 1.75rem;
+        line-height: 1;
+      }
+    }
   </style>
 </head>
 <body class="relative min-h-screen flex flex-col items-center">

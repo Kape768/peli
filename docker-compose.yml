@@ -1,10 +1,18 @@
 services:
   web:
-    build: .
+    build:
+      context: .
+      dockerfile: dockerfile
     ports:
       - "8080:80"
     volumes:
       - ./:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: peli
+      DB_USER: user
+      DB_PASSWORD: pass
     depends_on:
       db:
         condition: service_healthy
@@ -26,6 +34,7 @@ services:
       retries: 10
     volumes:
       - dbdata:/var/lib/mysql
+      - ./peli.sql:/docker-entrypoint-initdb.d/01-peli.sql:ro
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin

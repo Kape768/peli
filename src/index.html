@@ -463,18 +463,18 @@
         </h2>
 
         <!-- Free-Text Answer Form -->
-        <form id="answer-form" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-3 w-[min(92vw,760px)] pointer-events-auto" autocomplete="off">
-          <span id="q-timer" class="font-pixel text-xs sm:text-sm text-[#ff4d79] w-14 h-14 shrink-0 rounded-full border border-[#38f2ff]/50 bg-[#0b151f]/90 flex items-center justify-center">30s</span>
+        <form id="answer-form" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-4 w-[min(94vw,900px)] pointer-events-auto" autocomplete="off">
+          <span id="q-timer" class="font-pixel text-xs sm:text-sm text-[#ff4d79] w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-full border border-[#38f2ff]/50 bg-[#0b151f]/90 flex items-center justify-center">30s</span>
           <input
             id="answer-input"
             type="text"
             placeholder="Type your answer and press Enter..."
-            class="flex-1 min-w-0 py-4 px-5 rounded-sm bg-[#070f17] border border-[#38f2ff]/50 text-white placeholder-[#5c7284] text-base sm:text-lg focus:outline-none focus:border-[#38f2ff] focus:shadow-[0_0_15px_rgba(56,242,255,0.25)]"
+            class="flex-1 min-w-0 py-4 sm:py-5 px-4 sm:px-6 rounded-sm bg-[#070f17] border border-[#38f2ff]/50 text-white placeholder-[#5c7284] text-base sm:text-xl focus:outline-none focus:border-[#38f2ff] focus:shadow-[0_0_15px_rgba(56,242,255,0.25)]"
           />
           <button
             id="btn-submit-answer"
             type="submit"
-            class="btn-coral shrink-0 py-4 px-4 sm:px-6 rounded-sm text-xs sm:text-sm tracking-[0.12em] uppercase cursor-pointer">
+            class="btn-coral shrink-0 py-4 sm:py-5 px-4 sm:px-7 rounded-sm text-xs sm:text-base tracking-[0.12em] uppercase cursor-pointer">
             SHOOT / SUBMIT ↵
           </button>
         </form>

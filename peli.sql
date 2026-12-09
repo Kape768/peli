@@ -491,4 +491,16 @@ UPDATE `vastaukset`
 SET `rarity_label` = 'ONE IN A FOOTBILLION'
 WHERE `id` IN (11645,11615,11668,11743,11821,11941,11948);
 
+UPDATE `vastaukset` AS v
+JOIN `kysymykset` AS q ON q.`id` = v.`kysymys_id`
+SET v.`rarity_label` = CASE v.`points`
+  WHEN 10 THEN 'TAP-IN'
+  WHEN 30 THEN 'STARTER'
+  WHEN 60 THEN 'SUPER SUB'
+  WHEN 85 THEN 'CULT HERO'
+  WHEN 100 THEN 'ONE IN A FOOTBILLION'
+  ELSE v.`rarity_label`
+END
+WHERE q.`ottelu_nro` = 142;
+
 COMMIT;

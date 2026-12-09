@@ -40,24 +40,18 @@ try {
     $kaikkiVastaukset = $aStmt->fetchAll();
 
     $vastauksetByQ = [];
-    $footbillionSeen = [];
+    $rarityLabels = [
+        10 => 'TAP-IN',
+        30 => 'STARTER',
+        60 => 'SUPER SUB',
+        85 => 'CULT HERO',
+        100 => 'ONE IN A FOOTBILLION',
+    ];
 
     foreach ($kaikkiVastaukset as $row) {
         $qid = (int)$row['kysymys_id'];
         $points = (int)$row['points'];
-        $label = (string)$row['rarity_label'];
-
-        $isFootbillion = ($points === 100 || strtoupper($label) === 'FOOTBILLION');
-        if ($isFootbillion) {
-            if (empty($footbillionSeen[$qid])) {
-                $footbillionSeen[$qid] = true;
-                $points = 100;
-                $label = 'FOOTBILLION';
-            } else {
-                $points = 85;
-                $label = 'CULT HERO';
-            }
-        }
+        $label = $rarityLabels[$points] ?? (string)$row['rarity_label'];
 
         $aliases = array_values(array_filter(array_map(
             static fn(string $s): string => trim($s),

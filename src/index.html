@@ -463,7 +463,7 @@
         </h2>
 
         <!-- Free-Text Answer Form -->
-        <form id="answer-form" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-4 w-[min(94vw,900px)] pointer-events-auto" autocomplete="off">
+        <form id="answer-form" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-4 w-[min(94vw,1000px)] pointer-events-auto" autocomplete="off">
           <span id="q-timer" class="font-pixel text-xs sm:text-sm text-[#ff4d79] w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-full border border-[#38f2ff]/50 bg-[#0b151f]/90 flex items-center justify-center">30s</span>
           <input
             id="answer-input"
@@ -474,7 +474,7 @@
           <button
             id="btn-submit-answer"
             type="submit"
-            class="btn-coral shrink-0 py-4 sm:py-5 px-4 sm:px-7 rounded-sm text-xs sm:text-base tracking-[0.12em] uppercase cursor-pointer">
+            class="btn-coral shrink-0 py-4 sm:py-5 px-4 sm:px-10 rounded-sm text-xs sm:text-base tracking-[0.12em] uppercase cursor-pointer">
             SHOOT / SUBMIT ↵
           </button>
         </form>
@@ -517,14 +517,14 @@
       </div>
 
       <!-- Score and distance beside the question -->
-      <div class="question-hud absolute top-[2vh] inset-x-0 px-3 items-center pointer-events-none">
-        <div class="min-w-0 justify-self-end text-right flex flex-col gap-1">
+      <div class="question-hud absolute top-[2vh] left-1/2 -translate-x-1/2 w-[min(94vw,1000px)] items-center pointer-events-none">
+        <div class="min-w-0 justify-self-start text-left flex flex-col gap-1">
           <span class="block text-xs sm:text-sm leading-none text-[#8fa5b5]">Score</span>
           <span id="live-score" class="block font-pixel text-xl sm:text-2xl leading-none text-white">0</span>
           <span id="live-max-score" class="hidden">700</span>
         </div>
         <div></div>
-        <div class="min-w-0 justify-self-start text-left flex flex-col gap-1">
+        <div class="min-w-0 justify-self-end text-right flex flex-col gap-1">
           <span class="block text-xs sm:text-sm leading-none text-[#8fa5b5]">Distance</span>
           <span id="live-distance" class="block font-pixel text-xl sm:text-2xl leading-none text-[#38f2ff]">0m</span>
         </div>

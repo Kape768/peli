@@ -47,6 +47,36 @@
       font-family: 'VT323', monospace;
     }
 
+    .question-hud {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, min(760px, 68vw)) minmax(0, 1fr);
+      column-gap: 24px;
+      height: 9rem;
+    }
+
+    @media (max-width: 700px) {
+      .question-hud {
+        display: flex;
+        height: auto;
+        justify-content: center;
+        gap: 12px;
+      }
+
+      .question-hud > div:nth-child(2) {
+        display: none;
+      }
+
+      .question-hud > div {
+        align-items: center;
+        text-align: center;
+      }
+
+      #q-prompt {
+        top: max(14vh, 88px);
+        width: 92vw;
+      }
+    }
+
     /* Fullscreen pixel stadium canvas */
     #stadium-canvas {
       position: fixed;
@@ -199,37 +229,35 @@
   <div class="crt-vignette"></div>
 
   <!-- Top-Left Hamburger Menu Button -->
-  <div class="fixed top-4 left-4 sm:top-6 sm:left-16 z-30 flex items-center gap-2">
-    <button id="btn-menu" title="Menu & Rules" class="btn-pixel-icon w-9 h-9 flex items-center justify-center rounded-sm cursor-pointer">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-        <rect x="2" y="3" width="12" height="2"/>
-        <rect x="2" y="7" width="12" height="2"/>
-        <rect x="2" y="11" width="12" height="2"/>
+  <div class="fixed top-2 left-2 sm:top-3 sm:left-3 z-30 flex items-center gap-2">
+    <button id="btn-menu" title="Menu & Rules" class="btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer">
+      <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor">
+        <rect x="1" y="2" width="14" height="3"/>
+        <rect x="1" y="6.5" width="14" height="3"/>
+        <rect x="1" y="11" width="14" height="3"/>
       </svg>
     </button>
-    <span id="kit-badge" class="hidden md:inline-block text-[10px] tracking-widest uppercase px-2 py-1 bg-[#0d161e]/80 border border-[#708596]/30 text-[#8fa5b5] rounded-sm">
+    <span id="kit-badge" class="hidden">
       KIT: CYAN STRIKER
     </span>
   </div>
 
-  <!-- Top-Right Utility Controls (Sound, Settings, Jersey Kit Color) -->
-  <div class="fixed top-4 right-4 sm:top-6 sm:right-16 z-30 flex flex-col gap-1.5">
-    <button id="btn-sound" title="Toggle Stadium & Retro Audio" class="btn-pixel-icon w-8 h-8 flex items-center justify-center rounded-sm cursor-pointer">
-      <svg id="icon-sound-on" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+  <!-- Top-Right Game and Utility Controls -->
+  <div id="top-right-controls" class="fixed top-2 right-2 sm:top-3 sm:right-3 z-30 flex flex-col gap-2">
+    <button id="btn-exit-game" class="hidden btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer text-sm tracking-wider pointer-events-auto">
+      ESC
+    </button>
+    <button id="btn-sound" title="Toggle Stadium & Retro Audio" class="btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer">
+      <svg id="icon-sound-on" width="22" height="22" viewBox="0 0 16 16" fill="currentColor">
         <path d="M2 6h3l4-3v10l-4-3H2V6zm9 1h1v2h-1V7zm2-2h1v6h-1V5z"/>
       </svg>
-      <svg id="icon-sound-off" class="hidden" width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+      <svg id="icon-sound-off" class="hidden" width="22" height="22" viewBox="0 0 16 16" fill="currentColor">
         <path d="M2 6h3l4-3v10l-4-3H2V6zm9.5.5l1.5 1.5-1.5 1.5.7.7 1.5-1.5 1.5 1.5.7-.7-1.5-1.5 1.5-1.5-.7-.7-1.5 1.5-1.5-1.5-.7.7z"/>
       </svg>
     </button>
-    <button id="btn-settings" title="How to Play" class="btn-pixel-icon w-8 h-8 flex items-center justify-center rounded-sm cursor-pointer">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-        <path d="M7 1h2v2.1a5 5 0 0 1 1.7.7l1.5-1.5 1.4 1.4-1.5 1.5c.3.5.6 1.1.7 1.7H15v2h-2.1a5 5 0 0 1-.7 1.7l1.5 1.5-1.4 1.4-1.5-1.5a5 5 0 0 1-1.7.7V15H7v-2.1a5 5 0 0 1-1.7-.7l-1.5 1.5-1.4-1.4 1.5-1.5A5 5 0 0 1 3.1 9H1V7h2.1a5 5 0 0 1 .7-1.7L2.3 3.8l1.4-1.4 1.5 1.5A5 5 0 0 1 7 3.1V1zm1 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
-      </svg>
-    </button>
-    <button id="btn-kit" title="Cycle Player Kit Trim Color" class="btn-pixel-icon w-8 h-8 flex items-center justify-center rounded-sm cursor-pointer">
+    <button id="btn-kit" title="Cycle Player Kit Trim Color" class="btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer">
       <!-- Pixel Shirt Icon -->
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+      <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor">
         <path d="M5 2h6l3 2-1.5 2.5L11 5.5V14H5V5.5L3.5 6.5 2 4l3-2z"/>
       </svg>
     </button>
@@ -262,7 +290,7 @@
   <main class="relative z-20 w-full max-w-[490px] px-4 pt-6 pb-16 flex flex-col items-center">
 
     <!-- Header Row: Logo + Match Status -->
-    <header class="w-full flex items-center justify-between mb-4">
+    <header id="dashboard-header" class="w-full flex items-center justify-between mb-4">
       <div class="flex items-center gap-2">
         <h1 class="logo-3d text-base sm:text-lg tracking-wider">FOOTBILLION</h1>
       </div>
@@ -423,45 +451,37 @@
     </section>
 
     <!-- Interactive Playable Daily Match Overlay View (Database-Driven Free-Text Input + Empty-DB Sprint Sandbox) -->
-    <section id="game-view" class="hidden w-full rounded-sm border border-[#38f2ff]/40 bg-[#0b151f]/90 backdrop-blur-md p-5 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-[#708596]/25 pb-3 mb-4">
-        <div>
-          <span id="q-header-status" class="text-[9px] tracking-[0.18em] text-[#38f2ff] uppercase block">LIVE MATCH · PROMPT <span id="q-index">1</span>/<span id="q-total">7</span></span>
-          <span id="q-header-sub" class="text-[11px] text-[#8fa5b5]">Type a valid answer — rarer picks run further</span>
-        </div>
-        <div class="flex items-center gap-3">
-          <span id="q-timer" class="font-pixel text-xs text-[#ff4d79]">25s</span>
-          <button id="btn-exit-game" class="text-[10px] text-[#8fa5b5] hover:text-white uppercase tracking-wider cursor-pointer border border-[#708596]/30 px-2 py-1">
-            ESC
-          </button>
-        </div>
+    <section id="game-view" class="hidden fixed inset-0 z-20 pointer-events-none">
+      <div class="hidden">
+        <span id="q-header-status" class="text-[9px] tracking-[0.18em] text-[#38f2ff] uppercase block">LIVE MATCH · PROMPT <span id="q-index">1</span>/<span id="q-total">7</span></span>
+        <span id="q-header-sub" class="text-[11px] text-[#8fa5b5]">Type a valid answer — rarer picks run further</span>
       </div>
-
       <!-- Active Question Mode (Shown when window.FOOTBILLION_QUESTIONS has items) -->
-      <div id="active-question-container">
-        <h2 id="q-prompt" class="text-sm sm:text-base font-bold text-white mb-4 leading-relaxed">
+      <div id="active-question-container" class="absolute inset-0 pointer-events-none">
+        <h2 id="q-prompt" class="absolute top-[2vh] left-1/2 -translate-x-1/2 w-[min(68vw,760px)] min-h-36 p-6 sm:p-8 rounded-sm border border-[#708596]/30 bg-[#070f17]/80 flex items-center text-2xl sm:text-3xl font-bold text-white leading-relaxed">
           Waiting for prompt...
         </h2>
 
         <!-- Free-Text Answer Form -->
-        <form id="answer-form" class="flex flex-col gap-2.5 mb-3" autocomplete="off">
+        <form id="answer-form" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-3 w-[min(92vw,760px)] pointer-events-auto" autocomplete="off">
+          <span id="q-timer" class="font-pixel text-xs sm:text-sm text-[#ff4d79] w-14 h-14 shrink-0 rounded-full border border-[#38f2ff]/50 bg-[#0b151f]/90 flex items-center justify-center">30s</span>
           <input
             id="answer-input"
             type="text"
             placeholder="Type your answer and press Enter..."
-            class="w-full py-3 px-3.5 rounded-sm bg-[#070f17] border border-[#38f2ff]/50 text-white placeholder-[#5c7284] text-xs sm:text-sm focus:outline-none focus:border-[#38f2ff] focus:shadow-[0_0_15px_rgba(56,242,255,0.25)]"
+            class="flex-1 min-w-0 py-4 px-5 rounded-sm bg-[#070f17] border border-[#38f2ff]/50 text-white placeholder-[#5c7284] text-base sm:text-lg focus:outline-none focus:border-[#38f2ff] focus:shadow-[0_0_15px_rgba(56,242,255,0.25)]"
           />
           <button
             id="btn-submit-answer"
             type="submit"
-            class="btn-coral w-full py-3 px-4 rounded-sm text-xs tracking-[0.18em] uppercase cursor-pointer">
+            class="btn-coral shrink-0 py-4 px-4 sm:px-6 rounded-sm text-xs sm:text-sm tracking-[0.12em] uppercase cursor-pointer">
             SHOOT / SUBMIT ↵
           </button>
         </form>
       </div>
 
       <!-- Empty Database Notice + Pitch Sprint Demo Sandbox (Shown when window.FOOTBILLION_QUESTIONS is empty) -->
-      <div id="empty-db-container" class="hidden mb-3">
+      <div id="empty-db-container" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,480px)] max-h-[80vh] overflow-y-auto pointer-events-auto">
         <div class="p-3.5 rounded-sm border border-[#ff4d79]/50 bg-[#1a111a]/85 mb-3.5">
           <div class="font-pixel text-[10px] text-[#ff4d79] mb-2 leading-relaxed">
             NO QUESTIONS IN DATABASE YET — WAITING FOR DB FEED
@@ -496,25 +516,29 @@
         </div>
       </div>
 
-      <!-- Rarity Scale Legend -->
-      <div class="flex flex-wrap items-center justify-between gap-1 text-[9px] tracking-wider text-[#7c92a4] border-t border-[#708596]/20 pt-2.5 mb-3">
-        <span><strong class="text-[#8fa5b5]">+10</strong> TAP-IN</span>
-        <span><strong class="text-[#38f2ff]">+30</strong> STARTER</span>
-        <span><strong class="text-[#ff4d79]">+60</strong> SUPER SUB</span>
-        <span><strong class="text-[#8b7cf6]">+85</strong> CULT HERO</span>
-        <span><strong class="text-[#ffd166]">+100</strong> FOOTBILLION</span>
+      <!-- Score and distance beside the question -->
+      <div class="question-hud absolute top-[2vh] inset-x-0 px-3 items-center pointer-events-none">
+        <div class="min-w-0 justify-self-end text-right flex flex-col gap-1">
+          <span class="block text-xs sm:text-sm leading-none text-[#8fa5b5]">Score</span>
+          <span id="live-score" class="block font-pixel text-xl sm:text-2xl leading-none text-white">0</span>
+          <span id="live-max-score" class="hidden">700</span>
+        </div>
+        <div></div>
+        <div class="min-w-0 justify-self-start text-left flex flex-col gap-1">
+          <span class="block text-xs sm:text-sm leading-none text-[#8fa5b5]">Distance</span>
+          <span id="live-distance" class="block font-pixel text-xl sm:text-2xl leading-none text-[#38f2ff]">0m</span>
+        </div>
       </div>
 
-      <!-- Result Banner after each shot -->
-      <div id="q-feedback" class="hidden text-xs p-3 rounded-sm border border-[#38f2ff]/40 bg-[#10202e] text-[#e6f0f5] mb-3 flex items-center justify-between">
-        <span id="q-feedback-text"></span>
-        <span id="q-feedback-pts" class="font-pixel text-[10px]"></span>
+      <!-- Answer result stays visible until the next round starts -->
+      <div id="q-feedback" class="hidden fixed z-30 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,720px)] p-7 sm:p-10 rounded-sm border border-[#38f2ff]/50 bg-[#0b151f]/95 text-[#e6f0f5] shadow-2xl text-center flex flex-col items-center gap-6 pointer-events-auto">
+        <span id="q-feedback-text" class="text-2xl sm:text-4xl font-bold leading-relaxed"></span>
+        <span id="q-feedback-pts" class="font-pixel text-lg sm:text-2xl"></span>
+        <button id="btn-next-round" type="button" class="hidden btn-cyan py-4 px-8 rounded-sm text-sm sm:text-base tracking-[0.16em] uppercase cursor-pointer">
+          NEXT ROUND ↵
+        </button>
       </div>
 
-      <div class="flex justify-between items-center text-[10px] text-[#7c92a4]">
-        <span>SCORE: <strong id="live-score" class="text-white">0</strong> / <span id="live-max-score">700</span></span>
-        <span id="live-distance" class="text-[#38f2ff]">DISTANCE: 0m</span>
-      </div>
     </section>
 
   </main>
@@ -1320,20 +1344,24 @@
     let liveTotal = 0;
     let newLogEntries = [];
     let timerInterval = null;
-    let timeLeft = 25;
+    let timeLeft = 30;
+    let questionDeadline = 0;
     let isTransitioning = false;
 
     const resultsView = document.getElementById('results-view');
     const gameView = document.getElementById('game-view');
+    const btnExitGame = document.getElementById('btn-exit-game');
     const heroPlayBanner = document.getElementById('hero-play-banner');
+    const dashboardHeader = document.getElementById('dashboard-header');
     const activeQuestionContainer = document.getElementById('active-question-container');
     const emptyDbContainer = document.getElementById('empty-db-container');
     const answerForm = document.getElementById('answer-form');
     const answerInput = document.getElementById('answer-input');
     const feedbackBox = document.getElementById('q-feedback');
+    const nextRoundButton = document.getElementById('btn-next-round');
     const MATCH_PROGRESS_KEY = 'footbillion-match-142-progress';
 
-    function saveMatchProgress(status, questionIndex = qIdx) {
+    function saveMatchProgress(status, questionIndex = qIdx, deadlineAt = questionDeadline) {
       const questions = getActiveQuestions();
       if (questions.length === 0) return;
 
@@ -1342,6 +1370,8 @@
           version: 1,
           status,
           qIdx: questionIndex,
+          timeLeft: Math.max(1, Math.ceil((deadlineAt - Date.now()) / 1000)),
+          deadlineAt,
           liveTotal,
           logEntries: newLogEntries
         }));
@@ -1366,14 +1396,18 @@
       if (
         !saved ||
         saved.version !== 1 ||
-        !['playing', 'results'].includes(saved.status) ||
+        !['playing', 'answered', 'results'].includes(saved.status) ||
         !Number.isInteger(saved.qIdx) ||
         saved.qIdx < 0 ||
         saved.qIdx > questions.length ||
+        (saved.timeLeft !== undefined && (!Number.isInteger(saved.timeLeft) || saved.timeLeft < 1 || saved.timeLeft > 30)) ||
+        (saved.deadlineAt !== undefined && (!Number.isFinite(saved.deadlineAt) || saved.deadlineAt <= 0)) ||
         !Number.isFinite(saved.liveTotal) ||
         !Array.isArray(saved.logEntries) ||
         saved.logEntries.length > questions.length ||
-        saved.qIdx !== saved.logEntries.length
+        (saved.status === 'answered'
+          ? saved.qIdx + 1 !== saved.logEntries.length
+          : saved.qIdx !== saved.logEntries.length)
       ) {
         console.warn('FOOTBILLION: tallennettua ottelua ei voitu palauttaa, koska sen tiedot eivät kelpaa.');
         return;
@@ -1396,8 +1430,10 @@
       }
 
       resultsView.classList.add('hidden');
+      dashboardHeader.classList.add('hidden');
       heroPlayBanner.classList.add('hidden');
       gameView.classList.remove('hidden');
+      btnExitGame.classList.remove('hidden');
       emptyDbContainer.classList.add('hidden');
       activeQuestionContainer.classList.remove('hidden');
       feedbackBox.classList.add('hidden');
@@ -1408,7 +1444,13 @@
       const progress = Math.min(0.96, liveTotal / Math.max(100, questions.length * 100));
       playerRunState.progress = progress;
       playerRunState.targetProgress = progress;
-      renderQuestion();
+      const deadlineAt = Number.isFinite(saved.deadlineAt)
+        ? saved.deadlineAt
+        : Date.now() + (saved.timeLeft || 30) * 1000;
+      const pendingAnswer = saved.status === 'answered'
+        ? newLogEntries[newLogEntries.length - 1]
+        : null;
+      renderQuestion(deadlineAt, pendingAnswer);
     }
 
     function startLiveMatch() {
@@ -1419,11 +1461,14 @@
       qIdx = 0;
       liveTotal = 0;
       newLogEntries = [];
+      timeLeft = 30;
       isTransitioning = false;
 
       resultsView.classList.add('hidden');
+      dashboardHeader.classList.add('hidden');
       heroPlayBanner.classList.add('hidden');
       gameView.classList.remove('hidden');
+      btnExitGame.classList.remove('hidden');
       feedbackBox.classList.add('hidden');
 
       // Reset player cleanly to the left edge of the pitch
@@ -1442,7 +1487,7 @@
         document.getElementById('q-timer').textContent = '--';
         document.getElementById('live-score').textContent = '0';
         document.getElementById('live-max-score').textContent = '700';
-        document.getElementById('live-distance').textContent = 'DISTANCE: 0m';
+        document.getElementById('live-distance').textContent = '0m';
         return;
       }
 
@@ -1453,49 +1498,68 @@
       document.getElementById('q-header-status').innerHTML = `LIVE MATCH · PROMPT <span id="q-index">1</span>/<span id="q-total">${questions.length}</span>`;
       document.getElementById('q-header-sub').textContent = 'Type a valid answer — rarer picks run further';
       document.getElementById('live-max-score').textContent = String(questions.length * 100);
-      saveMatchProgress('playing');
       renderQuestion();
     }
 
-    function renderQuestion() {
+    function renderQuestion(deadlineAt = Date.now() + 30000, pendingAnswer = null) {
       const questions = getActiveQuestions();
       if (questions.length === 0) return;
 
       clearInterval(timerInterval);
-      isTransitioning = false;
-      timeLeft = 25;
-      document.getElementById('q-timer').textContent = `${timeLeft}s`;
+      isTransitioning = Boolean(pendingAnswer);
+      questionDeadline = deadlineAt;
+      timeLeft = Math.max(0, Math.ceil((questionDeadline - Date.now()) / 1000));
+      document.getElementById('q-timer').textContent = pendingAnswer ? '--' : `${timeLeft}s`;
       const idxEl = document.getElementById('q-index');
       const totEl = document.getElementById('q-total');
       if (idxEl) idxEl.textContent = String(qIdx + 1);
       if (totEl) totEl.textContent = String(questions.length);
 
       document.getElementById('live-score').textContent = String(liveTotal);
-      document.getElementById('live-distance').textContent = `DISTANCE: ${liveTotal}m`;
+      document.getElementById('live-distance').textContent = `${liveTotal}m`;
 
       feedbackBox.classList.add('hidden');
       answerInput.disabled = false;
       answerInput.value = '';
       document.getElementById('btn-submit-answer').disabled = false;
+      nextRoundButton.classList.add('hidden');
 
       const q = questions[qIdx];
       document.getElementById('q-prompt').textContent = q.prompt;
       answerInput.placeholder = q.placeholder || 'Type your answer and press Enter...';
+      if (pendingAnswer) {
+        answerInput.disabled = true;
+        document.getElementById('btn-submit-answer').disabled = true;
+        showAnswerResult(
+          pendingAnswer.resultText || pendingAnswer.answer,
+          pendingAnswer.pts,
+          pendingAnswer.color
+        );
+        return;
+      }
+
+      saveMatchProgress('playing');
 
       setTimeout(() => answerInput.focus(), 40);
 
-      timerInterval = setInterval(() => {
-        timeLeft--;
+      const updateTimer = () => {
+        const remainingMilliseconds = questionDeadline - Date.now();
+        timeLeft = Math.max(0, Math.ceil(remainingMilliseconds / 1000));
         document.getElementById('q-timer').textContent = `${timeLeft}s`;
-        if (timeLeft <= 0) {
+        if (remainingMilliseconds <= 0) {
+          clearInterval(timerInterval);
           evaluateSubmission('', true);
         }
-      }, 1000);
+      };
+
+      updateTimer();
+      if (timeLeft > 0) timerInterval = setInterval(updateTimer, 250);
     }
 
     function evaluateSubmission(rawText, timedOut = false) {
       const questions = getActiveQuestions();
       if (isTransitioning || questions.length === 0) return;
+      timedOut = timedOut || Date.now() >= questionDeadline;
 
       const q = questions[qIdx];
       const match = timedOut ? null : matchUserAnswer(rawText, q);
@@ -1531,6 +1595,7 @@
       const matched = match ? match.answer : null;
       isTransitioning = true;
       clearInterval(timerInterval);
+      document.getElementById('q-timer').textContent = '--';
       answerInput.disabled = true;
       document.getElementById('btn-submit-answer').disabled = true;
 
@@ -1559,32 +1624,42 @@
       triggerPlayerRun(pts, matched ? `+${pts} ${matched.rarityLabel || RARITY_TIERS[pts].name}!` : '0 PTS · OFF TARGET',
         liveTotal, questions.length * 100);
       document.getElementById('live-score').textContent = String(liveTotal);
-      document.getElementById('live-distance').textContent = `DISTANCE: ${liveTotal}m`;
-
-      feedbackBox.classList.remove('hidden');
-      feedbackBox.style.borderColor = color;
-      document.getElementById('q-feedback-text').textContent = labelText;
-      const ptsEl = document.getElementById('q-feedback-pts');
-      ptsEl.textContent = `+${pts} PTS`;
-      ptsEl.style.color = color;
+      document.getElementById('live-distance').textContent = `${liveTotal}m`;
 
       newLogEntries.push({
         pts,
         depth,
         color,
         label: `P${qIdx + 1}`,
-        answer: matched ? `${matched.text} (+${pts})` : 'Miss (+0)'
+        answer: matched ? `${matched.text} (+${pts})` : 'Miss (+0)',
+        resultText: labelText
       });
-      saveMatchProgress('playing', qIdx + 1);
+      saveMatchProgress('answered', qIdx);
+      showAnswerResult(labelText, pts, color);
+    }
 
-      setTimeout(() => {
-        qIdx++;
-        if (qIdx < questions.length) {
-          renderQuestion();
-        } else {
-          finishLiveMatch();
-        }
-      }, 1750);
+    function showAnswerResult(resultText, points, color) {
+      feedbackBox.style.borderColor = color;
+      document.getElementById('q-feedback-text').textContent = resultText;
+      const ptsEl = document.getElementById('q-feedback-pts');
+      ptsEl.textContent = `+${points} PTS`;
+      ptsEl.style.color = color;
+      nextRoundButton.classList.remove('hidden');
+      feedbackBox.classList.remove('hidden');
+    }
+
+    function advanceToNextQuestion() {
+      if (!isTransitioning) return;
+
+      isTransitioning = false;
+      feedbackBox.classList.add('hidden');
+      nextRoundButton.classList.add('hidden');
+      qIdx++;
+      if (qIdx < getActiveQuestions().length) {
+        renderQuestion();
+      } else {
+        finishLiveMatch();
+      }
     }
 
     // Empty-DB Sandbox Run Buttons (+10, +30, +60, +85, +100)
@@ -1596,7 +1671,7 @@
         triggerPlayerRun(pts, `+${pts} ${tierInfo.name}!`);
 
         document.getElementById('live-score').textContent = String(pts);
-        document.getElementById('live-distance').textContent = `DISTANCE: ${pts}m`;
+        document.getElementById('live-distance').textContent = `${pts}m`;
 
         feedbackBox.classList.remove('hidden');
         feedbackBox.style.borderColor = tierInfo.color;
@@ -1609,6 +1684,11 @@
 
     answerForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (isTransitioning) {
+        advanceToNextQuestion();
+        return;
+      }
+
       const val = answerInput.value.trim();
       if (!val) {
         answerInput.focus();
@@ -1617,10 +1697,20 @@
       evaluateSubmission(val, false);
     });
 
+    nextRoundButton.addEventListener('click', advanceToNextQuestion);
+    document.addEventListener('keydown', (e) => {
+      if (isTransitioning && e.key === 'Enter') {
+        e.preventDefault();
+        advanceToNextQuestion();
+      }
+    });
+
     function finishLiveMatch() {
       const questions = getActiveQuestions();
       const count = Math.max(1, questions.length);
       gameView.classList.add('hidden');
+      btnExitGame.classList.add('hidden');
+      dashboardHeader.classList.remove('hidden');
       resultsView.classList.remove('hidden');
       heroPlayBanner.classList.remove('hidden');
       document.getElementById('match-status-label').textContent = 'MATCH #142 COMPLETE';
@@ -1632,9 +1722,11 @@
 
     document.getElementById('btn-play-live').addEventListener('click', startLiveMatch);
     document.getElementById('btn-play-top').addEventListener('click', startLiveMatch);
-    document.getElementById('btn-exit-game').addEventListener('click', () => {
+    btnExitGame.addEventListener('click', () => {
       clearInterval(timerInterval);
       gameView.classList.add('hidden');
+      btnExitGame.classList.add('hidden');
+      dashboardHeader.classList.remove('hidden');
       resultsView.classList.remove('hidden');
       heroPlayBanner.classList.remove('hidden');
       document.getElementById('match-status-label').textContent = 'MATCH #142 COMPLETE';
@@ -1745,7 +1837,7 @@
 
     const openRules = () => {
       openModal('HOW TO PLAY FOOTBILLION', `
-        <p><strong class="text-white">7 PROMPTS · TYPE YOUR OWN ANSWER · 25s EACH</strong></p>
+        <p><strong class="text-white">7 PROMPTS · TYPE YOUR OWN ANSWER · 30s EACH</strong></p>
         <p>No multiple choice! Type any valid football answer. The rarer your pick, the further your striker sprints across the pitch:</p>
         <div class="space-y-1 text-[11px] bg-[#081018] p-2.5 rounded-sm border border-[#708596]/25">
           <div><strong class="text-[#8fa5b5]">+10 PTS</strong> — Tap-In (Common pick)</div>
@@ -1758,7 +1850,6 @@
       `);
     };
 
-    document.getElementById('btn-settings').addEventListener('click', openRules);
     document.getElementById('btn-menu').addEventListener('click', openRules);
 
     fetch('hae_kysymykset.php?ottelu=142', { cache: 'no-store' })

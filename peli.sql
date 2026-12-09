@@ -35,8 +35,9 @@ INSERT INTO `kysymykset` (`id`, `ottelu_nro`, `jarjestys`, `prompt`, `placeholde
 INSERT INTO `kysymykset` (`id`, `ottelu_nro`, `jarjestys`, `prompt`, `placeholder`, `aktiivinen`) VALUES (3,142,3,'Name a country that has hosted the men\'s FIFA World Cup.','Type a country name...',1);
 INSERT INTO `kysymykset` (`id`, `ottelu_nro`, `jarjestys`, `prompt`, `placeholder`, `aktiivinen`) VALUES (4,142,4,'Name a club that has reached the UEFA Champions League semi-finals.','Type a club name...',1);
 INSERT INTO `kysymykset` (`id`, `ottelu_nro`, `jarjestys`, `prompt`, `placeholder`, `aktiivinen`) VALUES (5,142,5,'Name something you can see in a football stadion','Type an answer...',1);
-INSERT INTO `kysymykset` (`id`, `ottelu_nro`, `jarjestys`, `prompt`, `placeholder`, `aktiivinen`) VALUES (6,142,6,'Name a official rule in football','Type an answer...',1);
+INSERT INTO `kysymykset` (`id`, `ottelu_nro`, `jarjestys`, `prompt`, `placeholder`, `aktiivinen`) VALUES (6,142,6,'Name an official rule of football','Type an answer...',1);
 INSERT INTO `kysymykset` (`id`, `ottelu_nro`, `jarjestys`, `prompt`, `placeholder`, `aktiivinen`) VALUES (7,142,7,'Name a Ballon d\'Or winner','Type a player name...',1);
+
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11591,2,'David Raya','Raya',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11592,2,'Joan García','Joan Garcia',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11593,2,'Unai Simón','Unai Simon, Simon',10,'TAP-IN');

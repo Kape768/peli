@@ -91,7 +91,7 @@
     return Math.min(3, Math.floor(shorterLength / 3));
   }
 
-  global.findMatchingAnswer = function (userInput, questionAnswers) {
+  function findMatchingAnswerMatch(userInput, questionAnswers) {
     const input = normalizeFootText(userInput);
     if (!input || !Array.isArray(questionAnswers)) return null;
 
@@ -120,7 +120,9 @@
     }
 
     if (exactMatches.size > 0) {
-      return exactMatches.size === 1 ? exactMatches.values().next().value : null;
+      return exactMatches.size === 1
+        ? { answer: exactMatches.values().next().value, exact: true }
+        : null;
     }
     if (fuzzyMatches.size === 0) return null;
 
@@ -129,6 +131,14 @@
       .filter(([, distance]) => distance === bestDistance)
       .map(([answer]) => answer);
 
-    return bestMatches.length === 1 ? bestMatches[0] : null;
+    return bestMatches.length === 1
+      ? { answer: bestMatches[0], exact: false }
+      : null;
+  }
+
+  global.findMatchingAnswerMatch = findMatchingAnswerMatch;
+  global.findMatchingAnswer = function (userInput, questionAnswers) {
+    const match = findMatchingAnswerMatch(userInput, questionAnswers);
+    return match ? match.answer : null;
   };
 })(window);

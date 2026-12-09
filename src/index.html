@@ -1283,8 +1283,8 @@
       const cleaned = normalizeText(rawInput);
       if (!cleaned || !questionObj || !Array.isArray(questionObj.answers)) return null;
 
-      if (typeof window.findMatchingAnswer === 'function') {
-        return window.findMatchingAnswer(rawInput, questionObj.answers);
+      if (typeof window.findMatchingAnswerMatch === 'function') {
+        return window.findMatchingAnswerMatch(rawInput, questionObj.answers);
       }
 
       for (const item of questionObj.answers) {
@@ -1293,15 +1293,23 @@
           const normAlias = normalizeText(alias);
           if (!normAlias) continue;
           if (cleaned === normAlias) {
-            return item;
+            return { answer: item, exact: true };
           }
+        }
+      }
+
+      for (const item of questionObj.answers) {
+        const candidates = [item.text, ...(Array.isArray(item.aliases) ? item.aliases : [])].filter(Boolean);
+        for (const alias of candidates) {
+          const normAlias = normalizeText(alias);
+          if (!normAlias) continue;
           // Allow close substring match if user typed >= 5 chars
           if (
             cleaned.length >= 5 &&
             (normAlias.includes(cleaned) || cleaned.includes(normAlias)) &&
             Math.abs(normAlias.length - cleaned.length) <= 4
           ) {
-            return item;
+            return { answer: item, exact: false };
           }
         }
       }
@@ -1490,9 +1498,23 @@
       if (isTransitioning || questions.length === 0) return;
 
       const q = questions[qIdx];
-      const matched = timedOut ? null : matchUserAnswer(rawText, q);
+      const match = timedOut ? null : matchUserAnswer(rawText, q);
 
-      if (!matched && !timedOut) {
+      if (match && !match.exact) {
+        const suggestedAnswer = match.answer.text;
+        const color = '#38f2ff';
+        answerInput.value = suggestedAnswer;
+        answerInput.focus();
+        feedbackBox.classList.remove('hidden');
+        feedbackBox.style.borderColor = color;
+        document.getElementById('q-feedback-text').textContent = `DID YOU MEAN "${suggestedAnswer.toUpperCase()}"?`;
+        const ptsEl = document.getElementById('q-feedback-pts');
+        ptsEl.textContent = 'PRESS ENTER AGAIN TO CONFIRM';
+        ptsEl.style.color = color;
+        return;
+      }
+
+      if (!match && !timedOut) {
         const color = '#ff4d79';
         playTone(180, 0.18, 'sawtooth', 0.05);
         feedbackBox.classList.remove('hidden');
@@ -1506,6 +1528,7 @@
         return;
       }
 
+      const matched = match ? match.answer : null;
       isTransitioning = true;
       clearInterval(timerInterval);
       answerInput.disabled = true;

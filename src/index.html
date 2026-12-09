@@ -631,7 +631,7 @@
       trail: []               // Neon pixel trail particles behind player
     };
 
-    function triggerPlayerRun(pts, customLabel = '') {
+    function triggerPlayerRun(pts, customLabel = '', totalScore = null, maxPossible = 700) {
       // Exact pitch sprint percentages: +10 (18%), +30 (36%), +60 (58%), +85 (78%), +100 (96% goal!)
       const ratioMap = {
         0: 0.03,
@@ -641,12 +641,14 @@
         85: 0.78,
         100: 0.96
       };
-      const target = ratioMap[pts] !== undefined
-        ? ratioMap[pts]
-        : Math.min(0.96, Math.max(0.03, pts / 100));
+      const target = totalScore === null
+        ? (ratioMap[pts] !== undefined
+          ? ratioMap[pts]
+          : Math.min(0.96, Math.max(0.03, pts / 100)))
+        : Math.min(0.96, Math.max(0, totalScore / Math.max(100, maxPossible)));
 
-      // Reset player cleanly to the left starting position before sprinting right
-      playerRunState.progress = 0.0;
+      // Live matches advance from the current position according to the cumulative score.
+      if (totalScore === null) playerRunState.progress = 0.0;
       playerRunState.targetProgress = target;
       playerRunState.sprintTimer = 2.4;
       playerRunState.stumbled = pts === 0;
@@ -689,7 +691,7 @@
       const denom = Math.max(100, maxPossible);
       const ratio = totalScore <= 0
         ? 0
-        : Math.min(0.96, Math.max(0.04, totalScore / denom));
+        : Math.min(0.96, totalScore / denom);
       playerRunState.progress = 0.0;
       playerRunState.targetProgress = ratio;
       playerRunState.sprintTimer = 1.8;
@@ -1321,6 +1323,85 @@
     const answerForm = document.getElementById('answer-form');
     const answerInput = document.getElementById('answer-input');
     const feedbackBox = document.getElementById('q-feedback');
+    const MATCH_PROGRESS_KEY = 'footbillion-match-142-progress';
+
+    function saveMatchProgress(status, questionIndex = qIdx) {
+      const questions = getActiveQuestions();
+      if (questions.length === 0) return;
+
+      try {
+        localStorage.setItem(MATCH_PROGRESS_KEY, JSON.stringify({
+          version: 1,
+          status,
+          qIdx: questionIndex,
+          liveTotal,
+          logEntries: newLogEntries
+        }));
+      } catch (error) {
+        console.error('FOOTBILLION: ottelun tallennus selaimeen epäonnistui.', error);
+        showToast('MATCH PROGRESS COULD NOT BE SAVED');
+      }
+    }
+
+    function restoreMatchProgress() {
+      let saved;
+      try {
+        const stored = localStorage.getItem(MATCH_PROGRESS_KEY);
+        if (!stored) return;
+        saved = JSON.parse(stored);
+      } catch (error) {
+        console.error('FOOTBILLION: tallennetun ottelun lukeminen epäonnistui.', error);
+        return;
+      }
+
+      const questions = getActiveQuestions();
+      if (
+        !saved ||
+        saved.version !== 1 ||
+        !['playing', 'results'].includes(saved.status) ||
+        !Number.isInteger(saved.qIdx) ||
+        saved.qIdx < 0 ||
+        saved.qIdx > questions.length ||
+        !Number.isFinite(saved.liveTotal) ||
+        !Array.isArray(saved.logEntries) ||
+        saved.logEntries.length > questions.length ||
+        saved.qIdx !== saved.logEntries.length
+      ) {
+        console.warn('FOOTBILLION: tallennettua ottelua ei voitu palauttaa, koska sen tiedot eivät kelpaa.');
+        return;
+      }
+
+      qIdx = saved.qIdx;
+      liveTotal = saved.liveTotal;
+      newLogEntries = saved.logEntries;
+      currentPromptsData = newLogEntries;
+
+      if (saved.status === 'results' || qIdx >= questions.length) {
+        gameView.classList.add('hidden');
+        resultsView.classList.remove('hidden');
+        heroPlayBanner.classList.remove('hidden');
+        document.getElementById('match-status-label').textContent = 'MATCH #142 COMPLETE';
+        renderDashboard(liveTotal, Math.max(1, questions.length));
+        playerRunState.progress = playerRunState.targetProgress;
+        if (saved.status !== 'results') saveMatchProgress('results');
+        return;
+      }
+
+      resultsView.classList.add('hidden');
+      heroPlayBanner.classList.add('hidden');
+      gameView.classList.remove('hidden');
+      emptyDbContainer.classList.add('hidden');
+      activeQuestionContainer.classList.remove('hidden');
+      feedbackBox.classList.add('hidden');
+      document.getElementById('match-status-label').textContent = 'MATCH #142 LIVE';
+      document.getElementById('q-header-status').innerHTML = `LIVE MATCH · PROMPT <span id="q-index">${qIdx + 1}</span>/<span id="q-total">${questions.length}</span>`;
+      document.getElementById('q-header-sub').textContent = 'Type a valid answer — rarer picks run further';
+      document.getElementById('live-max-score').textContent = String(questions.length * 100);
+      const progress = Math.min(0.96, liveTotal / Math.max(100, questions.length * 100));
+      playerRunState.progress = progress;
+      playerRunState.targetProgress = progress;
+      renderQuestion();
+    }
 
     function startLiveMatch() {
       playTone(440, 0.08);
@@ -1364,6 +1445,7 @@
       document.getElementById('q-header-status').innerHTML = `LIVE MATCH · PROMPT <span id="q-index">1</span>/<span id="q-total">${questions.length}</span>`;
       document.getElementById('q-header-sub').textContent = 'Type a valid answer — rarer picks run further';
       document.getElementById('live-max-score').textContent = String(questions.length * 100);
+      saveMatchProgress('playing');
       renderQuestion();
     }
 
@@ -1442,17 +1524,17 @@
         color = tierInfo.color;
         labelText = `${matched.text.toUpperCase()} · ${rarityTitle}`;
         playTone(pts === 100 ? 980 : pts >= 60 ? 780 : 580, 0.14);
-        triggerPlayerRun(pts, `+${pts} ${rarityTitle}!`);
       } else {
         pts = 0;
         depth = 8;
         color = '#647a8c';
         labelText = timedOut ? 'TIME EXPIRED · MISSED SHOT' : `"${rawText.toUpperCase()}" · OFF TARGET`;
         playTone(180, 0.18, 'sawtooth', 0.05);
-        triggerPlayerRun(0, '0 PTS · OFF TARGET');
       }
 
       liveTotal += pts;
+      triggerPlayerRun(pts, matched ? `+${pts} ${matched.rarityLabel || RARITY_TIERS[pts].name}!` : '0 PTS · OFF TARGET',
+        liveTotal, questions.length * 100);
       document.getElementById('live-score').textContent = String(liveTotal);
       document.getElementById('live-distance').textContent = `DISTANCE: ${liveTotal}m`;
 
@@ -1470,6 +1552,7 @@
         label: `P${qIdx + 1}`,
         answer: matched ? `${matched.text} (+${pts})` : 'Miss (+0)'
       });
+      saveMatchProgress('playing', qIdx + 1);
 
       setTimeout(() => {
         qIdx++;
@@ -1520,6 +1603,7 @@
       document.getElementById('match-status-label').textContent = 'MATCH #142 COMPLETE';
       currentPromptsData = newLogEntries;
       renderDashboard(liveTotal, count);
+      saveMatchProgress('results');
       showToast(`FULL TIME! ${liveTotal} PTS · ${liveTotal}m RUN`);
     }
 
@@ -1531,8 +1615,9 @@
       resultsView.classList.remove('hidden');
       heroPlayBanner.classList.remove('hidden');
       document.getElementById('match-status-label').textContent = 'MATCH #142 COMPLETE';
-      const currentDisplayedScore = parseInt(document.getElementById('total-score').textContent, 10) || 0;
-      setSummaryPlayerPosition(currentDisplayedScore, Math.max(100, currentPromptsData.length * 100));
+      currentPromptsData = newLogEntries;
+      renderDashboard(liveTotal, Math.max(1, getActiveQuestions().length));
+      saveMatchProgress('results', newLogEntries.length);
     });
 
     /**
@@ -1665,6 +1750,7 @@
           throw new Error('Kysymysten palvelin palautti virheellisen vastauksen');
         }
         window.loadFootbillionQuestions(data.kysymykset);
+        restoreMatchProgress();
       })
       .catch(error => {
         console.error('FOOTBILLION: tietokantakysymysten lataus epäonnistui.', error);

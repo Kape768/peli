@@ -44,6 +44,10 @@
       min-height: 100vh;
     }
 
+    body > main {
+      max-width: min(490px, 100vw);
+    }
+
     .font-pixel {
       font-family: 'Press Start 2P', monospace;
     }
@@ -141,8 +145,16 @@
 
     @media (min-width: 701px) {
       body > main {
-        left: -25vw;
-        max-width: min(490px, 48vw);
+        left: -22.5vw;
+        max-width: calc(var(--league-sidebar-width) + 32px);
+      }
+
+      #results-view {
+        width: var(--league-sidebar-width);
+        min-height: 87vh;
+        height: 87vh;
+        position: relative;
+        top: calc(10vh - 68px);
       }
 
       #game-view {
@@ -175,11 +187,13 @@
       }
     }
 
-    @media (min-width: 701px) and (max-width: 900px) {
+    @media (min-width: 2200px) {
       body > main {
-        max-width: min(490px, 48vw);
+        left: -18.5vw;
       }
+    }
 
+    @media (min-width: 701px) and (max-width: 900px) {
       .question-hud {
         display: flex;
         justify-content: space-between;
@@ -465,16 +479,10 @@
         <path d="M2 6h3l4-3v10l-4-3H2V6zm9.5.5l1.5 1.5-1.5 1.5.7.7 1.5-1.5 1.5 1.5.7-.7-1.5-1.5 1.5-1.5-.7-.7-1.5 1.5-1.5-1.5-.7.7z"/>
       </svg>
     </button>
-    <button id="btn-kit" title="Change your team name" class="btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer">
-      <!-- Club identity icon -->
-      <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor">
-        <path d="M5 2h6l3 2-1.5 2.5L11 5.5V14H5V5.5L3.5 6.5 2 4l3-2z"/>
-      </svg>
-    </button>
   </div>
 
   <!-- MAIN FOREGROUND DASHBOARD (Centered, matching Krillion.io proportions) -->
-  <main class="relative z-20 w-full max-w-[490px] px-4 pt-6 pb-16 flex flex-col items-center">
+  <main class="relative z-20 w-full px-4 pt-6 pb-16 flex flex-col items-center">
 
     <!-- Header Row: Logo + Match Status -->
     <header id="dashboard-header" class="w-full flex items-center justify-between mb-4">
@@ -587,25 +595,8 @@
         </div>
       </div>
 
-      <!-- THE BEARING / TIER RANKINGS TABLE -->
-      <div class="w-full mb-5">
-        <div class="flex items-center justify-between text-[9px] tracking-[0.18em] text-[#8fa5b5] uppercase mb-1.5">
-          <span>THE SCOUTING REPORT</span>
-          <span class="text-[#7c92a4]">LEAGUE POINTS</span>
-        </div>
-
-        <div id="tier-list" class="w-full border-t border-[#708596]/25 divide-y divide-[#708596]/20 text-[11px]">
-          <!-- Populated via JS -->
-        </div>
-      </div>
-
       <!-- ACTION BUTTONS (Exact Krillion.io button hierarchy) -->
       <div class="w-full flex flex-col gap-2.5">
-        <button id="btn-play-live" class="btn-cyan w-full py-3 px-4 rounded-sm text-xs tracking-[0.18em] uppercase cursor-pointer flex items-center justify-center gap-2">
-          <span>PLAY DAILY MATCH</span>
-          <span class="text-sm leading-none">∞</span>
-        </button>
-
         <div class="hidden flex flex-col gap-2 items-start pt-1">
           <button id="btn-archive" class="btn-dark-outline py-2 px-3.5 rounded-sm text-[10px] tracking-[0.16em] uppercase cursor-pointer flex items-center gap-2">
             <span>ARCHIVE</span>
@@ -615,6 +606,28 @@
             <span>THEMED PACKS</span>
             <span>→</span>
           </button>
+        </div>
+      </div>
+
+      <section id="team-name-panel" aria-labelledby="team-name-title" class="w-full mt-0 mb-5 rounded-sm border border-[#38f2ff]/40 bg-[#0d1722]/95 p-6 sm:p-8 text-[#e6f0f5] shadow-2xl">
+        <h2 id="team-name-title" class="font-pixel text-sm sm:text-base text-[#38f2ff] mb-4">YOUR CHAMPIONS LEAGUE TEAM</h2>
+        <p class="text-sm leading-relaxed text-[#b8cad8] mb-5">Choose a name for your team. Earn points with correct answers to climb the standings.</p>
+        <form id="team-name-form" class="flex flex-col gap-3">
+          <label for="team-name-input" class="text-xs tracking-wider uppercase text-[#8fa5b5]">Team name</label>
+          <input id="team-name-input" type="text" maxlength="24" required autocomplete="off" placeholder="Enter your team name" class="w-full rounded-sm border border-[#38f2ff]/50 bg-[#070f17] px-4 py-4 text-lg text-white focus:outline-none focus:border-[#38f2ff]" />
+          <button id="team-name-submit" type="submit" class="btn-cyan w-full py-4 rounded-sm text-sm tracking-[0.12em] uppercase cursor-pointer">SAVE TEAM &amp; PLAY</button>
+        </form>
+      </section>
+
+      <!-- THE BEARING / TIER RANKINGS TABLE -->
+      <div class="w-full mb-5">
+        <div class="flex items-center justify-between text-[9px] tracking-[0.18em] text-[#8fa5b5] uppercase mb-1.5">
+          <span>THE SCOUTING REPORT</span>
+          <span class="text-[#7c92a4]">LEAGUE POINTS</span>
+        </div>
+
+        <div id="tier-list" class="w-full border-t border-[#708596]/25 divide-y divide-[#708596]/20 text-[11px]">
+          <!-- Populated via JS -->
         </div>
       </div>
     </section>
@@ -741,20 +754,6 @@
     </section>
 
   </main>
-
-  <!-- Choose or rename the player's club -->
-  <div id="team-name-modal" role="dialog" aria-modal="true" aria-labelledby="team-name-title" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-sm border border-[#38f2ff]/40 bg-[#0d1722] p-5 text-[#e6f0f5] shadow-2xl">
-      <h2 id="team-name-title" class="font-pixel text-xs text-[#38f2ff] mb-3">YOUR CHAMPIONS LEAGUE TEAM</h2>
-      <p class="text-xs leading-relaxed text-[#b8cad8] mb-4">Choose a name for your team. Earn points with correct answers to climb the standings.</p>
-      <form id="team-name-form" class="flex flex-col gap-3">
-        <label for="team-name-input" class="text-[10px] tracking-wider uppercase text-[#8fa5b5]">Team name</label>
-        <input id="team-name-input" type="text" maxlength="24" required autocomplete="off" class="w-full rounded-sm border border-[#38f2ff]/50 bg-[#070f17] px-3 py-3 text-base text-white focus:outline-none focus:border-[#38f2ff]" />
-        <button id="team-name-submit" type="submit" class="btn-cyan w-full py-3 rounded-sm text-xs tracking-[0.12em] uppercase cursor-pointer">SAVE TEAM NAME</button>
-      </form>
-      <button id="team-name-cancel" type="button" class="mt-3 w-full py-2 text-[10px] tracking-wider uppercase text-[#8fa5b5] hover:text-white cursor-pointer">CANCEL</button>
-    </div>
-  </div>
 
   <!-- Modal Container for Archive / Themed Packs / Rules -->
   <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1329,9 +1328,6 @@
       if (soundEnabled) playTone(520, 0.09);
     });
 
-    // Cycle Kit Color Button
-    document.getElementById('btn-kit').addEventListener('click', () => openTeamNamePrompt());
-
     /**
      * ============================================================================
      * 3. DASHBOARD STATE, MATCH LOG & TIER TABLE RENDERING
@@ -1556,10 +1552,8 @@
     const leagueTableCount = document.getElementById('league-table-count');
     const leagueTableScroll = document.getElementById('league-table-scroll');
     const leagueTableBackdrop = document.getElementById('league-table-backdrop');
-    const teamNameModal = document.getElementById('team-name-modal');
     const teamNameForm = document.getElementById('team-name-form');
     const teamNameInput = document.getElementById('team-name-input');
-    const teamNameSubmit = document.getElementById('team-name-submit');
     const CHAMPIONS_LEAGUE_TEAMS = [
       { name: 'Barcelona', points: 15 },
       { name: 'Real Madrid', points: 15 },
@@ -1601,9 +1595,19 @@
     let playerTeamName = 'YOUR CLUB';
     let playerTeamPoints = 0;
     let hasChosenTeamName = false;
-    let resumeMatchAfterTeamName = false;
-    let startMatchAfterTeamName = false;
+    const TEAM_NAME_STORAGE_KEY = 'footbillion-team-name';
     const MATCH_PROGRESS_KEY = 'footbillion-match-142-progress';
+
+    try {
+      const savedTeamName = localStorage.getItem(TEAM_NAME_STORAGE_KEY);
+      if (savedTeamName) {
+        playerTeamName = savedTeamName.slice(0, 24);
+        hasChosenTeamName = true;
+      }
+    } catch (error) {
+      console.error('FOOTBILLION: joukkueen nimen lukeminen selaimesta epäonnistui.', error);
+    }
+    teamNameInput.value = hasChosenTeamName ? playerTeamName : '';
 
     function renderLeagueTable(animateMovement = false) {
       const standings = CHAMPIONS_LEAGUE_TEAMS.map((team, index) => ({
@@ -1795,15 +1799,6 @@
       return awardedPoints;
     }
 
-    function openTeamNamePrompt(options = {}) {
-      resumeMatchAfterTeamName = options.resumeMatch === true;
-      startMatchAfterTeamName = options.startMatch === true;
-      teamNameInput.value = hasChosenTeamName ? playerTeamName : '';
-      teamNameSubmit.textContent = startMatchAfterTeamName ? 'SAVE TEAM & PLAY' : 'SAVE TEAM NAME';
-      teamNameModal.classList.remove('hidden');
-      setTimeout(() => teamNameInput.focus(), 0);
-    }
-
     renderLeagueTable();
     window.addEventListener('resize', renderLeagueTable);
 
@@ -1859,11 +1854,6 @@
         return;
       }
 
-      if (saved.status !== 'results' && saved.qIdx < questions.length && !hasChosenTeamName) {
-        openTeamNamePrompt({ resumeMatch: true });
-        return;
-      }
-
       qIdx = saved.qIdx;
       liveTotal = saved.liveTotal;
       newLogEntries = saved.logEntries;
@@ -1902,14 +1892,6 @@
         ? newLogEntries[newLogEntries.length - 1]
         : null;
       renderQuestion(deadlineAt, pendingAnswer);
-    }
-
-    function startLiveMatch() {
-      if (!hasChosenTeamName) {
-        openTeamNamePrompt({ startMatch: true });
-        return;
-      }
-      beginLiveMatch();
     }
 
     function beginLiveMatch() {
@@ -2196,33 +2178,23 @@
         return;
       }
 
-      const shouldResumeMatch = resumeMatchAfterTeamName;
-      const shouldStartMatch = startMatchAfterTeamName;
       playerTeamName = newName.slice(0, 24);
       hasChosenTeamName = true;
+      teamNameInput.value = playerTeamName;
       renderLeagueTable();
-      teamNameModal.classList.add('hidden');
-      resumeMatchAfterTeamName = false;
-      startMatchAfterTeamName = false;
 
-      if (shouldResumeMatch) {
-        restoreMatchProgress();
-      } else if (shouldStartMatch) {
-        beginLiveMatch();
-      } else {
-        showToast('TEAM NAME UPDATED');
+      try {
+        localStorage.setItem(TEAM_NAME_STORAGE_KEY, playerTeamName);
+      } catch (error) {
+        console.error('FOOTBILLION: joukkueen nimen tallennus selaimeen epäonnistui.', error);
+        showToast('TEAM NAME COULD NOT BE SAVED');
       }
-    });
-
-    document.getElementById('team-name-cancel').addEventListener('click', () => {
-      teamNameModal.classList.add('hidden');
-      resumeMatchAfterTeamName = false;
-      startMatchAfterTeamName = false;
+      beginLiveMatch();
     });
 
     nextRoundButton.addEventListener('click', advanceToNextQuestion);
     document.addEventListener('keydown', (e) => {
-      if (isTransitioning && e.key === 'Enter' && teamNameModal.classList.contains('hidden')) {
+      if (isTransitioning && e.key === 'Enter' && e.target !== teamNameInput) {
         e.preventDefault();
         advanceToNextQuestion();
       }
@@ -2244,7 +2216,6 @@
       showToast(`FULL TIME! ${getMatchLeaguePoints(newLogEntries)} PTS · ${liveTotal}m RUN`);
     }
 
-    document.getElementById('btn-play-live').addEventListener('click', startLiveMatch);
     btnExitGame.addEventListener('click', () => {
       clearResultReveal();
       clearStandingsFocus();
@@ -2341,7 +2312,7 @@
           <div><strong class="text-[#8b7cf6]">+85 PTS</strong> — +9 league points</div>
           <div><strong class="text-[#ffd166]">+100 PTS</strong> — +12 league points</div>
         </div>
-        <p class="text-[#38f2ff]">Tip: Use the shirt icon at the top-right to change your club name.</p>
+        <p class="text-[#38f2ff]">Tip: Enter your club name in the field on the dashboard.</p>
       `);
     };
 

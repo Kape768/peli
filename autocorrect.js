@@ -56,33 +56,35 @@
       ? answer.aliases
       : String(answer.aliases || "").split(",");
     const rawValues = [answer.text, ...aliases].filter(Boolean);
-    const candidates = new Set();
+    const exactCandidates = new Set();
+    const partialCandidates = new Set();
 
     for (const rawValue of rawValues) {
       const variants = getVariants(String(rawValue));
       for (const variant of variants) {
-        candidates.add(variant);
+        exactCandidates.add(variant);
 
         const words = variant.split(" ");
         for (const word of words) {
-          candidates.add(word);
+          partialCandidates.add(word);
         }
 
         const initials = words
           .filter(word => !ignoredInitials.has(word))
           .map(word => word[0])
           .join("");
-        if (initials.length > 1) candidates.add(initials);
+        if (initials.length > 1) partialCandidates.add(initials);
       }
 
       const uppercaseAbbreviations = String(rawValue).match(/\b[A-Z][A-Z0-9]{1,}\b/g) || [];
       for (const abbreviation of uppercaseAbbreviations) {
-        candidates.add(normalizeFootText(abbreviation));
+        exactCandidates.add(normalizeFootText(abbreviation));
       }
     }
 
-    candidates.delete("");
-    return candidates;
+    exactCandidates.delete("");
+    partialCandidates.delete("");
+    return { exact: exactCandidates, partial: partialCandidates };
   }
 
   function allowedTypos(input, candidate) {
@@ -96,13 +98,32 @@
     if (!input || !Array.isArray(questionAnswers)) return null;
 
     const exactMatches = new Set();
+    const partialMatches = new Set();
     const fuzzyMatches = new Map();
 
     for (const answer of questionAnswers) {
       const candidates = getCandidates(answer);
-      for (const candidate of candidates) {
+      for (const candidate of candidates.exact) {
         if (candidate === input) {
           exactMatches.add(answer);
+          continue;
+        }
+
+        const typoLimit = allowedTypos(input, candidate);
+        if (!typoLimit) continue;
+
+        const distance = editDistance(input, candidate, typoLimit);
+        if (distance <= typoLimit) {
+          const previousDistance = fuzzyMatches.get(answer);
+          if (previousDistance === undefined || distance < previousDistance) {
+            fuzzyMatches.set(answer, distance);
+          }
+        }
+      }
+
+      for (const candidate of candidates.partial) {
+        if (candidate === input) {
+          partialMatches.add(answer);
           continue;
         }
 
@@ -122,6 +143,11 @@
     if (exactMatches.size > 0) {
       return exactMatches.size === 1
         ? { answer: exactMatches.values().next().value, exact: true }
+        : null;
+    }
+    if (partialMatches.size > 0) {
+      return partialMatches.size === 1
+        ? { answer: partialMatches.values().next().value, exact: false }
         : null;
     }
     if (fuzzyMatches.size === 0) return null;

@@ -63,6 +63,7 @@ INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rari
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11614,2,'Mikel Oyarzabal','Oyarzabal',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11615,2,'Víctor Muñoz','Victor Munoz',100,'FOOTBILLION');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11616,2,'Borja Iglesias','Borja',10,'TAP-IN');
+
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11617,1,'AEK Athens','AEK Atheena, AEK, AEK Athens',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11618,1,'Arsenal','Arsenal FC',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11619,1,'AS Roma','Roma',10,'TAP-IN');
@@ -99,6 +100,7 @@ INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rari
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11650,1,'VfB Stuttgart','Stuttgart',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11651,1,'Viking','Viking FK',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11652,1,'Villarreal','Villarreal CF',10,'TAP-IN');
+
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11653,3,'Argentina','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11654,3,'Brazil','Brasilia, Brasil',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11655,3,'Chile','',10,'TAP-IN');
@@ -118,6 +120,7 @@ INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rari
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11669,3,'Uruguay','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11670,3,'Russia','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11671,3,'United States','USA, United States of America',10,'TAP-IN');
+
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11672,4,'1. FC Köln','FC Cologne',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11673,4,'AC Milan','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11674,4,'Ajax','AFC Ajax',10,'TAP-IN');
@@ -193,6 +196,7 @@ INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rari
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11744,4,'Villarreal','Villarreal CF',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11745,4,'Widzew Łódź','Widzew Lodz',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11746,4,'Young Boys','BSC Young Boys',10,'TAP-IN');
+
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11747,5,'Goalpost','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11748,5,'Goal net','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11749,5,'Football','',10,'TAP-IN');
@@ -325,6 +329,7 @@ INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rari
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11876,5,'Extension cord','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11877,5,'Sand','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11878,5,'Rubber crumb','',10,'TAP-IN');
+
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11879,6,'Offside','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11880,6,'Handball','',10,'TAP-IN');
 INSERT INTO `vastaukset` (`id`, `kysymys_id`, `text`, `aliases`, `points`, `rarity_label`) VALUES (11881,6,'Direct free kick','',10,'TAP-IN');

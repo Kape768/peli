@@ -19,8 +19,8 @@
       --ucl-gold: #e2c76e;
       --text-main: #edf3ff;
       --text-muted: #8294b7;
-      --league-sidebar-width: min(45vw, 900px);
-      --league-layout-gap: 1vw;
+      --league-sidebar-width: clamp(420px, 34vw, 620px);
+      --league-layout-gap: clamp(16px, 1.2vw, 24px);
     }
 
     /* Allow text selection inside input field */
@@ -142,8 +142,14 @@
     }
 
     #league-table-backdrop.question-mode > section {
-      top: 2vh;
+      top: clamp(16px, 2vh, 24px);
       bottom: 2rem;
+    }
+
+    #q-timer {
+      width: min(440px, 88vw, 44vh);
+      height: auto;
+      aspect-ratio: 440 / 250;
     }
 
     @media (min-width: 701px) {
@@ -151,6 +157,7 @@
         align-self: flex-start;
         left: 0;
         margin-left: 4vw;
+        width: var(--league-sidebar-width);
         max-width: var(--league-sidebar-width);
       }
 
@@ -168,7 +175,8 @@
       }
 
       #q-prompt {
-        width: min(64%, 760px);
+        width: clamp(360px, 48%, 720px);
+        top: clamp(16px, 2vh, 24px);
       }
 
       .question-hud {
@@ -179,6 +187,7 @@
 
       #answer-form {
         width: min(calc(100% - 32px), 1000px);
+        bottom: clamp(16px, 3vh, 32px);
       }
 
       #q-feedback {
@@ -437,15 +446,6 @@
     }
 
     @media (min-width: 701px) and (max-width: 2200px) {
-      /* Fit the full split-screen game onto smaller 21-inch-class desktops. */
-      body {
-        zoom: 0.9;
-      }
-
-      .question-hud {
-        left: 52%;
-      }
-
       .question-hud > div:first-child {
         position: relative;
         z-index: 40;
@@ -493,24 +493,24 @@
     </section>
   </div>
 
-  <!-- Top-Left Hamburger Menu Button -->
+  <!-- Top-Left Exit Game Button -->
   <div class="fixed top-2 left-2 sm:top-3 sm:left-3 z-30 flex items-center gap-2">
-    <button id="btn-menu" title="Menu & Rules" class="btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer">
-      <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor">
-        <rect x="1" y="2" width="14" height="3"/>
-        <rect x="1" y="6.5" width="14" height="3"/>
-        <rect x="1" y="11" width="14" height="3"/>
-      </svg>
+    <button id="btn-exit-game" class="hidden btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer text-sm tracking-wider pointer-events-auto">
+      ESC
     </button>
     <span id="kit-badge" class="hidden">
       KIT: CYAN STRIKER
     </span>
   </div>
 
-  <!-- Top-Right Game and Utility Controls -->
+  <!-- Top-Right Hamburger and Utility Controls -->
   <div id="top-right-controls" class="fixed top-2 right-2 sm:top-3 sm:right-3 z-30 flex flex-col gap-2">
-    <button id="btn-exit-game" class="hidden btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer text-sm tracking-wider pointer-events-auto">
-      ESC
+    <button id="btn-menu" title="Menu & Rules" class="btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer">
+      <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor">
+        <rect x="1" y="2" width="14" height="3"/>
+        <rect x="1" y="6.5" width="14" height="3"/>
+        <rect x="1" y="11" width="14" height="3"/>
+      </svg>
     </button>
     <button id="btn-sound" title="Toggle game audio" class="btn-pixel-icon w-12 h-12 flex items-center justify-center rounded-sm cursor-pointer">
       <svg id="icon-sound-on" width="22" height="22" viewBox="0 0 16 16" fill="currentColor">

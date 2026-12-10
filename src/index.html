@@ -367,11 +367,15 @@
       image-rendering: crisp-edges;
     }
 
-    /* 3D Chromatic Pixel Logo matching KRILLION */
+    /* Cinzel logo with a compact width and chromatic glow */
     .logo-3d {
+      display: inline-block;
       font-family: 'Cinzel', Georgia, serif;
-      letter-spacing: 0.06em;
+      font-weight: 700;
+      letter-spacing: 0.03em;
       color: #f5f7ff;
+      transform: scaleX(0.9);
+      transform-origin: left center;
       text-shadow:
         -2px 0px 0px var(--neon-cyan),
         2px 0px 0px var(--neon-pink),
@@ -716,15 +720,34 @@
         </section>
       </div>
 
-      <!-- THE BEARING / TIER RANKINGS TABLE -->
+      <!-- Matchday briefing -->
       <div class="w-full mb-5">
         <div class="flex items-center justify-between text-[9px] tracking-[0.18em] text-[#8fa5b5] uppercase mb-1.5">
-          <span>THE SCOUTING REPORT</span>
-          <span class="text-[#7c92a4]">LEAGUE POINTS</span>
+          <span>MATCHDAY BRIEFING</span>
+          <span class="text-[#7c92a4]">7 QUESTIONS · 30 SEC EACH</span>
         </div>
-
-        <div id="tier-list" class="w-full border-t border-[#708596]/25 divide-y divide-[#708596]/20 text-[11px]">
-          <!-- Populated via JS -->
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div class="border border-[#708596]/25 bg-[#0d1722]/65 p-3">
+            <div class="mb-1 flex items-center gap-2">
+              <span class="text-[9px] text-[#38f2ff]">01</span>
+              <h3 class="text-[10px] tracking-wider text-[#e6f0f5]">READ THE PROMPT</h3>
+            </div>
+            <p class="text-[10px] leading-relaxed text-[#8fa5b5]">Find the football answer that fits the clue.</p>
+          </div>
+          <div class="border border-[#708596]/25 bg-[#0d1722]/65 p-3">
+            <div class="mb-1 flex items-center gap-2">
+              <span class="text-[9px] text-[#38f2ff]">02</span>
+              <h3 class="text-[10px] tracking-wider text-[#e6f0f5]">BEAT THE CLOCK</h3>
+            </div>
+            <p class="text-[10px] leading-relaxed text-[#8fa5b5]">Type your answer before the timer runs out.</p>
+          </div>
+          <div class="border border-[#708596]/25 bg-[#0d1722]/65 p-3">
+            <div class="mb-1 flex items-center gap-2">
+              <span class="text-[9px] text-[#38f2ff]">03</span>
+              <h3 class="text-[10px] tracking-wider text-[#e6f0f5]">CLIMB THE TABLE</h3>
+            </div>
+            <p class="text-[10px] leading-relaxed text-[#8fa5b5]">Rarer correct answers earns more points for your club.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -1427,7 +1450,7 @@
 
     /**
      * ============================================================================
-     * 3. DASHBOARD STATE, MATCH LOG & TIER TABLE RENDERING
+     * 3. DASHBOARD STATE & MATCH LOG RENDERING
      * ============================================================================
      */
     let currentPromptsData = [
@@ -1451,14 +1474,6 @@
     function getMatchLeaguePoints(entries) {
       return entries.reduce((total, entry) => total + getLeaguePointsForEntry(entry), 0);
     }
-
-    const TIERS = [
-      { min: 10, max: 10, range: '+10', leaguePoints: 1, color: '#aabbd8', desc: 'TIE. Earn 1 league point.' },
-      { min: 30, max: 30, range: '+30', leaguePoints: 3, color: '#72adff', desc: 'WIN. Earn 3 league points.' },
-      { min: 60, max: 60, range: '+60', leaguePoints: 6, color: '#536ed8', desc: 'TWO WINS. Earn 6 league points.' },
-      { min: 85, max: 85, range: '+85', leaguePoints: 9, color: '#a996e8', desc: 'THREE WINS. Earn 9 league points.' },
-      { min: 100, max: 100, range: '+100', leaguePoints: 12, color: '#e2c76e', desc: 'One in a Footballion. Earn 12 league points.' }
-    ];
 
     function renderDashboard(runTotal = 0, promptCount = 7, totalPoints = 0) {
       const maxPoints = Math.max(12, promptCount * 12);
@@ -1530,27 +1545,6 @@
         numbersContainer.appendChild(numSpan);
       });
 
-      // Render Tier List ("THE SCOUTING REPORT")
-      const tierContainer = document.getElementById('tier-list');
-      tierContainer.innerHTML = '';
-      TIERS.forEach(t => {
-        const isCurrent = runTotal >= t.min && runTotal <= t.max;
-        const row = document.createElement('div');
-        row.className = `py-2 flex items-center gap-3 ${isCurrent ? 'text-white font-bold' : 'text-[#6c8294]'}`;
-
-        row.innerHTML = `
-          <span class="w-4 flex justify-center shrink-0">
-            <svg width="10" height="10" viewBox="0 0 10 10" shape-rendering="crispEdges">
-              <rect x="3" y="1" width="4" height="8" fill="${t.color}"/>
-              <rect x="1" y="3" width="8" height="4" fill="${t.color}"/>
-              <rect x="4" y="4" width="2" height="2" fill="#0b141c"/>
-            </svg>
-          </span>
-          <span class="w-16 shrink-0 text-[10px] font-bold" style="color: ${t.color}">${t.range}</span>
-          <span class="text-[10.5px] leading-snug">${t.desc}</span>
-        `;
-        tierContainer.appendChild(row);
-      });
     }
 
     renderDashboard(0, 7, 0);

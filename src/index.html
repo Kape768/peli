@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="home-screen">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -30,6 +30,12 @@
     }
     input[type="text"] {
       user-select: text;
+    }
+
+    html.home-screen,
+    body.home-screen {
+      height: 100%;
+      overflow: hidden;
     }
 
     body {
@@ -146,10 +152,23 @@
       bottom: 2rem;
     }
 
+    #league-table-backdrop:not(.question-mode) {
+      visibility: hidden;
+    }
+
     #q-timer {
       width: min(440px, 88vw, 44vh);
       height: auto;
       aspect-ratio: 440 / 250;
+    }
+
+    #team-name-stage {
+      position: relative;
+      display: flow-root;
+    }
+
+    .team-player-portrait {
+      display: none;
     }
 
     @media (min-width: 701px) {
@@ -259,6 +278,10 @@
         height: auto;
       }
 
+      #league-table-backdrop:not(.question-mode) {
+        display: none;
+      }
+
       #league-table-backdrop.standings-zoom > section {
         left: 50%;
         width: calc(100vw - 16px);
@@ -268,6 +291,76 @@
       #game-view {
         left: 0;
         right: 0;
+      }
+    }
+
+    @media (min-width: 901px) {
+      body > main {
+        align-self: stretch;
+        width: 100%;
+        max-width: none;
+        margin-left: 0;
+        min-height: 100vh;
+        justify-content: center;
+        padding-top: 4rem;
+        padding-bottom: 4rem;
+      }
+
+      #dashboard-header {
+        position: fixed;
+        top: 24px;
+        left: 4vw;
+        width: calc(100vw - 8vw);
+        margin-bottom: 0;
+      }
+
+      #results-view {
+        width: min(830px, 100%);
+        min-height: 0;
+        height: auto;
+        top: 0;
+        transform: translateY(-8vh);
+        padding-top: clamp(1.5rem, 4vh, 3rem);
+        padding-bottom: clamp(1.5rem, 4vh, 3rem);
+      }
+
+      #team-name-stage {
+        width: min(720px, 100%);
+        margin-inline: auto;
+      }
+
+      #team-name-panel {
+        padding-top: clamp(2rem, 4vh, 3rem);
+        padding-bottom: clamp(2rem, 4vh, 3rem);
+      }
+    }
+
+    @media (min-width: 1260px) {
+      .team-player-portrait {
+        display: block;
+        position: absolute;
+        top: -24px;
+        width: auto;
+        height: min(calc(100vh - 90px), calc((100vw - 720px) * 0.77));
+        transform: scaleX(0.7);
+        filter: drop-shadow(0 0 16px rgba(87, 138, 220, 0.3));
+        pointer-events: none;
+      }
+
+      .team-player-portrait-left {
+        right: calc(100% + clamp(56px, 5vw, 100px));
+        transform-origin: right top;
+      }
+
+      .team-player-portrait-right {
+        left: calc(100% + clamp(56px, 5vw, 100px));
+        transform-origin: left top;
+      }
+
+      @media (min-width: 2200px) {
+        .team-player-portrait {
+          transform: none;
+        }
       }
     }
 
@@ -463,7 +556,7 @@
     }
   </style>
 </head>
-<body class="relative min-h-screen flex flex-col items-center">
+<body class="home-screen relative min-h-screen flex flex-col items-center">
 
   <!-- Pixel-Art Stadium, Grandstand, Spectators & Left Player Canvas -->
   <canvas id="stadium-canvas"></canvas>
@@ -650,15 +743,19 @@
         </div>
       </div>
 
-      <section id="team-name-panel" aria-labelledby="team-name-title" class="w-full mt-0 mb-5 rounded-sm border border-[#38f2ff]/40 bg-[#0d1722]/95 p-6 sm:p-8 text-[#e6f0f5] shadow-2xl">
-        <h2 id="team-name-title" class="font-pixel text-sm sm:text-base text-[#38f2ff] mb-4">YOUR CHAMPIONS LEAGUE TEAM</h2>
-        <p class="text-sm leading-relaxed text-[#b8cad8] mb-5">Choose a name for your team. Earn points with correct answers to climb the standings.</p>
-        <form id="team-name-form" class="flex flex-col gap-3">
-          <label for="team-name-input" class="text-xs tracking-wider uppercase text-[#8fa5b5]">Team name</label>
-          <input id="team-name-input" type="text" maxlength="24" required autocomplete="off" placeholder="Enter your team name" class="w-full rounded-sm border border-[#38f2ff]/50 bg-[#070f17] px-4 py-4 text-lg text-white focus:outline-none focus:border-[#38f2ff]" />
-          <button id="team-name-submit" type="submit" class="btn-cyan w-full py-4 rounded-sm text-sm tracking-[0.12em] uppercase cursor-pointer">SAVE TEAM &amp; PLAY</button>
-        </form>
-      </section>
+      <div id="team-name-stage">
+        <img class="team-player-portrait team-player-portrait-left" src="./ronaldo-anime.png" alt="Anime-style Cristiano Ronaldo celebrating with a trophy" />
+        <section id="team-name-panel" aria-labelledby="team-name-title" class="w-full mt-0 mb-5 rounded-sm border border-[#38f2ff]/40 bg-[#0d1722]/95 p-6 sm:p-8 text-[#e6f0f5] shadow-2xl">
+          <h2 id="team-name-title" class="font-pixel text-sm sm:text-base text-[#38f2ff] mb-4">YOUR CHAMPIONS LEAGUE TEAM</h2>
+          <p class="text-sm leading-relaxed text-[#b8cad8] mb-5">Choose a name for your team. Earn more points with rarer answers to climb the standings.</p>
+          <form id="team-name-form" class="flex flex-col gap-3">
+            <label for="team-name-input" class="text-xs tracking-wider uppercase text-[#8fa5b5]">Team name</label>
+            <input id="team-name-input" type="text" maxlength="24" required autocomplete="off" placeholder="Enter your team name" class="w-full rounded-sm border border-[#38f2ff]/50 bg-[#070f17] px-4 py-4 text-lg text-white focus:outline-none focus:border-[#38f2ff]" />
+            <button id="team-name-submit" type="submit" class="btn-cyan w-full py-4 rounded-sm text-sm tracking-[0.12em] uppercase cursor-pointer">SAVE TEAM &amp; PLAY</button>
+          </form>
+        </section>
+        <img class="team-player-portrait team-player-portrait-right" src="./messi-anime.png" alt="Anime-style Lionel Messi holding a trophy" />
+      </div>
 
       <!-- THE BEARING / TIER RANKINGS TABLE -->
       <div class="w-full mb-5">
@@ -1596,6 +1693,10 @@
     const leagueTableBackdrop = document.getElementById('league-table-backdrop');
     const teamNameForm = document.getElementById('team-name-form');
     const teamNameInput = document.getElementById('team-name-input');
+    const setHomeScrollLock = (locked) => {
+      document.documentElement.classList.toggle('home-screen', locked);
+      document.body.classList.toggle('home-screen', locked);
+    };
     const CHAMPIONS_LEAGUE_TEAMS = [
       { name: 'Barcelona', points: 15 },
       { name: 'Real Madrid', points: 15 },
@@ -1915,6 +2016,7 @@
 
       resultsView.classList.add('hidden');
       dashboardHeader.classList.add('hidden');
+      setHomeScrollLock(false);
       gameView.classList.remove('hidden');
       setQuestionTableMode(true);
       btnExitGame.classList.remove('hidden');
@@ -1952,6 +2054,7 @@
 
       resultsView.classList.add('hidden');
       dashboardHeader.classList.add('hidden');
+      setHomeScrollLock(false);
       gameView.classList.remove('hidden');
       btnExitGame.classList.remove('hidden');
       feedbackBox.classList.add('hidden');
@@ -2252,6 +2355,7 @@
       gameView.classList.add('hidden');
       setQuestionTableMode(false);
       btnExitGame.classList.add('hidden');
+      setHomeScrollLock(true);
       dashboardHeader.classList.remove('hidden');
       resultsView.classList.remove('hidden');
       document.getElementById('match-status-label').textContent = 'MATCH #142 COMPLETE';
@@ -2268,6 +2372,7 @@
       gameView.classList.add('hidden');
       setQuestionTableMode(false);
       btnExitGame.classList.add('hidden');
+      setHomeScrollLock(true);
       dashboardHeader.classList.remove('hidden');
       resultsView.classList.remove('hidden');
       document.getElementById('match-status-label').textContent = 'MATCH #142 COMPLETE';

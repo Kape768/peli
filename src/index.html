@@ -528,7 +528,7 @@
         <div class="flex flex-col gap-1">
           <span class="font-pixel text-[10px] sm:text-[11px] tracking-wider text-[#38f2ff]">UEFA CHAMPIONS LEAGUE 2026/27</span>
           <div class="flex items-center gap-2 text-[10px] tracking-wider">
-            <a href="https://www.football-data.org/" target="_blank" rel="noopener noreferrer" class="text-[#708596]">UCL DATA: FOOTBALL-DATA.ORG · DELAYED</a>
+            <a href="https://www.football-data.org/" target="_blank" rel="noopener noreferrer" class="text-[#708596]"></a>
             <span id="league-table-updated" class="text-[#8fa5b5]">LOADING STANDINGS...</span>
           </div>
         </div>
@@ -1723,7 +1723,10 @@
           : 0
       );
 
-      leagueTableCount.textContent = `${officialClubStandings.length} CLUBS`;
+      const displayedClubCount = officialClubStandings.length + (hasChosenTeamName ? 1 : 0);
+      leagueTableCount.textContent = officialClubStandings.length > 0
+        ? `${displayedClubCount} CLUBS`
+        : standingsLoadError ? '—' : 'LOADING';
       leagueTableBody.innerHTML = '';
       const scoreRolls = [];
       standings.forEach((team, index) => {
@@ -1884,8 +1887,17 @@
         standingsUpdatedAt = updatedAt;
         standingsLoadError = null;
         renderLeagueTable();
+        const updatedDate = new Intl.DateTimeFormat('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric'
+        }).format(updatedAt).toUpperCase();
+        const updatedTime = new Intl.DateTimeFormat('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit'
+        }).format(updatedAt);
         document.getElementById('league-table-updated').textContent =
-          `UPDATED ${new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(updatedAt)}`;
+          `UPDATED ${updatedDate} AT ${updatedTime}`;
       } catch (error) {
         console.error('FOOTBALLION: live UCL standings refresh failed.', error);
         standingsLoadError = error instanceof Error ? error.message : 'Unknown standings error';

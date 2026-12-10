@@ -1453,11 +1453,11 @@
     }
 
     const TIERS = [
-      { min: 0, max: 12, range: '0-12', color: '#aabbd8', desc: 'TIE. Earn 1 league point.' },
-      { min: 13, max: 30, range: '13-30', color: '#72adff', desc: 'WIN. Earn 3 league points.' },
-      { min: 31, max: 50, range: '31-50', color: '#536ed8', desc: 'TWO WINS. Earn 6 league points.' },
-      { min: 51, max: 72, range: '51-72', color: '#a996e8', desc: 'THREE WINS. Earn 9 league points.' },
-      { min: 73, max: 84, range: '73-84', color: '#e2c76e', desc: 'One in a Footballion. Earn 12 league points.' }
+      { min: 10, max: 10, range: '+10', leaguePoints: 1, color: '#aabbd8', desc: 'TIE. Earn 1 league point.' },
+      { min: 30, max: 30, range: '+30', leaguePoints: 3, color: '#72adff', desc: 'WIN. Earn 3 league points.' },
+      { min: 60, max: 60, range: '+60', leaguePoints: 6, color: '#536ed8', desc: 'TWO WINS. Earn 6 league points.' },
+      { min: 85, max: 85, range: '+85', leaguePoints: 9, color: '#a996e8', desc: 'THREE WINS. Earn 9 league points.' },
+      { min: 100, max: 100, range: '+100', leaguePoints: 12, color: '#e2c76e', desc: 'One in a Footballion. Earn 12 league points.' }
     ];
 
     function renderDashboard(runTotal = 0, promptCount = 7, totalPoints = 0) {
@@ -1534,7 +1534,7 @@
       const tierContainer = document.getElementById('tier-list');
       tierContainer.innerHTML = '';
       TIERS.forEach(t => {
-        const isCurrent = totalPoints >= t.min && totalPoints <= t.max;
+        const isCurrent = runTotal >= t.min && runTotal <= t.max;
         const row = document.createElement('div');
         row.className = `py-2 flex items-center gap-3 ${isCurrent ? 'text-white font-bold' : 'text-[#6c8294]'}`;
 
@@ -1657,10 +1657,12 @@
       document.body.classList.toggle('home-screen', locked);
     };
     let officialClubStandings = [];
+    let standingsLoadError = null;
     let playerTeamName = 'YOUR CLUB';
     let playerTeamPoints = 0;
     let hasChosenTeamName = false;
     const TEAM_NAME_STORAGE_KEY = 'footbillion-team-name';
+    const TEAM_POINTS_STORAGE_KEY = 'footbillion-team-points';
     const MATCH_PROGRESS_KEY = 'footbillion-match-142-progress';
 
     try {
@@ -1669,20 +1671,39 @@
         playerTeamName = savedTeamName.slice(0, 24);
         hasChosenTeamName = true;
       }
+      const savedTeamPoints = Number(localStorage.getItem(TEAM_POINTS_STORAGE_KEY));
+      if (Number.isFinite(savedTeamPoints) && savedTeamPoints >= 0) {
+        playerTeamPoints = Math.floor(savedTeamPoints);
+      }
     } catch (error) {
       console.error('FOOTBALLION: joukkueen nimen lukeminen selaimesta epäonnistui.', error);
     }
     teamNameInput.value = hasChosenTeamName ? playerTeamName : '';
 
     function renderLeagueTable(animateMovement = false) {
-      const standings = officialClubStandings.map((team, index) => ({
+      const standings = officialClubStandings.map((team) => ({
         position: team.position,
         name: team.name,
         points: team.points,
         isPlayer: false,
-        originalPosition: index,
         id: team.id
-      })).sort((first, second) => first.position - second.position);
+      }));
+      if (hasChosenTeamName) {
+        standings.push({
+          position: 0,
+          name: playerTeamName,
+          points: playerTeamPoints,
+          isPlayer: true,
+          id: 'player'
+        });
+      }
+      standings.sort((first, second) => {
+        if (second.points !== first.points) return second.points - first.points;
+        return first.isPlayer ? 1 : second.isPlayer ? -1 : first.position - second.position;
+      });
+      standings.forEach((team, index) => {
+        team.position = index + 1;
+      });
       const previousPositions = new Map();
       const previousPoints = new Map();
       if (animateMovement) {
@@ -1702,19 +1723,25 @@
           : 0
       );
 
-      leagueTableCount.textContent = standings.length ? `${standings.length} TEAMS` : '—';
+      leagueTableCount.textContent = `${officialClubStandings.length} CLUBS`;
       leagueTableBody.innerHTML = '';
       const scoreRolls = [];
       standings.forEach((team, index) => {
         const row = document.createElement('tr');
-        row.dataset.standingId = `team-${team.id || team.originalPosition}`;
         row.dataset.standingPoints = String(team.points);
         row.style.height = `${rowHeight}px`;
-        row.className = 'border-b border-[#708596]/15 text-[#a9becf]';
+        row.dataset.standingId = team.isPlayer
+          ? 'player'
+          : `team-${team.id}`;
+        row.className = team.isPlayer
+          ? 'border-b border-[#38f2ff]/35 bg-[#38f2ff]/10 text-[#ecfeff]'
+          : 'border-b border-[#708596]/15 text-[#a9becf]';
 
         const positionCell = document.createElement('td');
         positionCell.className = 'px-3 py-0 text-right text-[#8fa5b5] whitespace-nowrap';
-        positionCell.textContent = String(team.position);
+        positionCell.textContent = team.isPlayer && officialClubStandings.length === 0
+          ? '—'
+          : String(team.position);
         row.appendChild(positionCell);
 
         const nameCell = document.createElement('td');
@@ -1750,6 +1777,15 @@
         row.appendChild(pointsCell);
         leagueTableBody.appendChild(row);
       });
+      if (standingsLoadError) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 3;
+        cell.className = 'px-3 py-4 text-center text-xs leading-relaxed text-[#ffb4c4]';
+        cell.textContent = `Live standings unavailable: ${standingsLoadError}`;
+        row.appendChild(cell);
+        leagueTableBody.appendChild(row);
+      }
 
       if (!animateMovement || previousPositions.size === 0) return;
 
@@ -1816,17 +1852,6 @@
       }, STANDINGS_RISE_DURATION);
     }
 
-    function showStandingsMessage(message) {
-      leagueTableBody.innerHTML = '';
-      const row = document.createElement('tr');
-      const cell = document.createElement('td');
-      cell.colSpan = 3;
-      cell.className = 'px-3 py-4 text-center text-xs text-[#8fa5b5]';
-      cell.textContent = message;
-      row.appendChild(cell);
-      leagueTableBody.appendChild(row);
-    }
-
     let standingsRequestInFlight = false;
     let standingsUpdatedAt = null;
     async function loadLeagueStandings() {
@@ -1857,17 +1882,17 @@
 
         officialClubStandings = data.standings;
         standingsUpdatedAt = updatedAt;
+        standingsLoadError = null;
         renderLeagueTable();
         document.getElementById('league-table-updated').textContent =
           `UPDATED ${new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(updatedAt)}`;
       } catch (error) {
         console.error('FOOTBALLION: live UCL standings refresh failed.', error);
+        standingsLoadError = error instanceof Error ? error.message : 'Unknown standings error';
         document.getElementById('league-table-updated').textContent = standingsUpdatedAt
           ? 'UPDATE FAILED · SHOWING LAST UPDATE'
           : 'STANDINGS UNAVAILABLE';
-        if (officialClubStandings.length === 0) {
-          showStandingsMessage(`Could not load live UCL standings: ${error.message}`);
-        }
+        renderLeagueTable();
       } finally {
         standingsRequestInFlight = false;
       }
@@ -1902,6 +1927,11 @@
       if (awardedPoints === 0) return 0;
 
       playerTeamPoints += awardedPoints;
+      try {
+        localStorage.setItem(TEAM_POINTS_STORAGE_KEY, String(playerTeamPoints));
+      } catch (error) {
+        console.error('FOOTBALLION: joukkueen pisteiden tallennus selaimeen epäonnistui.', error);
+      }
       renderLeagueTable(allowStandingsAnimation);
       showToast(`+${awardedPoints} LEAGUE PTS`);
       return awardedPoints;
@@ -1924,6 +1954,7 @@
           timeLeft: Math.max(1, Math.ceil((deadlineAt - Date.now()) / 1000)),
           deadlineAt,
           liveTotal,
+          playerTeamPoints,
           logEntries: newLogEntries
         }));
       } catch (error) {
@@ -1968,6 +1999,15 @@
       liveTotal = saved.liveTotal;
       newLogEntries = saved.logEntries;
       currentPromptsData = newLogEntries;
+      if (Number.isInteger(saved.playerTeamPoints) && saved.playerTeamPoints >= 0) {
+        playerTeamPoints = saved.playerTeamPoints;
+        try {
+          localStorage.setItem(TEAM_POINTS_STORAGE_KEY, String(playerTeamPoints));
+        } catch (error) {
+          console.error('FOOTBALLION: joukkueen pisteiden palautus selaimeen epäonnistui.', error);
+        }
+        renderLeagueTable();
+      }
 
       if (saved.status === 'results' || qIdx >= questions.length) {
         gameView.classList.add('hidden');

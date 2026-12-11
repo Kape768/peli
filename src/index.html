@@ -893,21 +893,23 @@
     let playerTeamPoints = 0;
     let hasChosenTeamName = false;
     const TEAM_NAME_STORAGE_KEY = 'footbillion-team-name';
-    const TEAM_POINTS_STORAGE_KEY = 'footbillion-team-points';
-    const MATCH_PROGRESS_KEY = 'footbillion-match-142-progress';
+    const TEAM_POINTS_SESSION_KEY = 'footbillion-team-points';
+    const MATCH_PROGRESS_SESSION_KEY = 'footbillion-match-142-progress';
 
     try {
+      localStorage.removeItem('footbillion-team-points');
+      localStorage.removeItem('footbillion-match-142-progress');
       const savedTeamName = localStorage.getItem(TEAM_NAME_STORAGE_KEY);
       if (savedTeamName) {
         playerTeamName = savedTeamName.slice(0, 24);
         hasChosenTeamName = true;
       }
-      const savedTeamPoints = Number(localStorage.getItem(TEAM_POINTS_STORAGE_KEY));
+      const savedTeamPoints = Number(sessionStorage.getItem(TEAM_POINTS_SESSION_KEY));
       if (Number.isFinite(savedTeamPoints) && savedTeamPoints >= 0) {
         playerTeamPoints = Math.floor(savedTeamPoints);
       }
     } catch (error) {
-      console.error('FOOTBALLION: joukkueen nimen lukeminen selaimesta epäonnistui.', error);
+      console.error('FOOTBALLION: vanhan pelitilan tyhjennys tai joukkueen nimen lukeminen selaimesta epäonnistui.', error);
     }
     teamNameInput.value = hasChosenTeamName ? playerTeamName : '';
 
@@ -1171,26 +1173,20 @@
 
       playerTeamPoints += awardedPoints;
       try {
-        localStorage.setItem(TEAM_POINTS_STORAGE_KEY, String(playerTeamPoints));
+        sessionStorage.setItem(TEAM_POINTS_SESSION_KEY, String(playerTeamPoints));
       } catch (error) {
-        console.error('FOOTBALLION: joukkueen pisteiden tallennus selaimeen epäonnistui.', error);
+        console.error('FOOTBALLION: joukkueen pisteiden tallennus välilehden istuntoon epäonnistui.', error);
       }
       renderLeagueTable(allowStandingsAnimation);
       showToast(`+${awardedPoints} LEAGUE PTS`);
       return awardedPoints;
     }
 
-    renderLeagueTable();
-    loadLeagueStandings();
-    window.setInterval(loadLeagueStandings, 5 * 60 * 1000);
-    window.addEventListener('resize', () => renderLeagueTable());
-
     function saveMatchProgress(status, questionIndex = qIdx, deadlineAt = questionDeadline) {
-      const questions = getActiveQuestions();
-      if (questions.length === 0) return;
+      if (getActiveQuestions().length === 0) return;
 
       try {
-        localStorage.setItem(MATCH_PROGRESS_KEY, JSON.stringify({
+        sessionStorage.setItem(MATCH_PROGRESS_SESSION_KEY, JSON.stringify({
           version: 1,
           status,
           qIdx: questionIndex,
@@ -1200,7 +1196,7 @@
           logEntries: newLogEntries
         }));
       } catch (error) {
-        console.error('FOOTBALLION: ottelun tallennus selaimeen epäonnistui.', error);
+        console.error('FOOTBALLION: ottelun tallennus välilehden istuntoon epäonnistui.', error);
         showToast('MATCH PROGRESS COULD NOT BE SAVED');
       }
     }
@@ -1208,11 +1204,11 @@
     function restoreMatchProgress() {
       let saved;
       try {
-        const stored = localStorage.getItem(MATCH_PROGRESS_KEY);
+        const stored = sessionStorage.getItem(MATCH_PROGRESS_SESSION_KEY);
         if (!stored) return;
         saved = JSON.parse(stored);
       } catch (error) {
-        console.error('FOOTBALLION: tallennetun ottelun lukeminen epäonnistui.', error);
+        console.error('FOOTBALLION: välilehden tallennetun ottelun lukeminen epäonnistui.', error);
         return;
       }
 
@@ -1226,33 +1222,27 @@
         saved.qIdx > questions.length ||
         (saved.timeLeft !== undefined && (!Number.isInteger(saved.timeLeft) || saved.timeLeft < 1 || saved.timeLeft > 30)) ||
         (saved.deadlineAt !== undefined && (!Number.isFinite(saved.deadlineAt) || saved.deadlineAt <= 0)) ||
+        !Number.isInteger(saved.playerTeamPoints) ||
+        saved.playerTeamPoints < 0 ||
         !Array.isArray(saved.logEntries) ||
         saved.logEntries.length > questions.length ||
         (saved.status === 'answered'
           ? saved.qIdx + 1 !== saved.logEntries.length
-          : saved.qIdx !== saved.logEntries.length)
+          : saved.status === 'playing' && saved.qIdx !== saved.logEntries.length)
       ) {
-        console.warn('FOOTBALLION: tallennettua ottelua ei voitu palauttaa, koska sen tiedot eivät kelpaa.');
+        console.warn('FOOTBALLION: välilehden tallennettua ottelua ei voitu palauttaa, koska sen tiedot eivät kelpaa.');
         return;
       }
 
       qIdx = saved.qIdx;
       newLogEntries = saved.logEntries;
-      if (Number.isInteger(saved.playerTeamPoints) && saved.playerTeamPoints >= 0) {
-        playerTeamPoints = saved.playerTeamPoints;
-        try {
-          localStorage.setItem(TEAM_POINTS_STORAGE_KEY, String(playerTeamPoints));
-        } catch (error) {
-          console.error('FOOTBALLION: joukkueen pisteiden palautus selaimeen epäonnistui.', error);
-        }
-        renderLeagueTable();
-      }
+      playerTeamPoints = saved.playerTeamPoints;
+      renderLeagueTable();
 
       if (saved.status === 'results' || qIdx >= questions.length) {
         gameView.classList.add('hidden');
         setQuestionTableMode(false);
         resultsView.classList.remove('hidden');
-        if (saved.status !== 'results') saveMatchProgress('results');
         return;
       }
 
@@ -1273,6 +1263,11 @@
         : null;
       renderQuestion(deadlineAt, pendingAnswer);
     }
+
+    renderLeagueTable();
+    loadLeagueStandings();
+    window.setInterval(loadLeagueStandings, 5 * 60 * 1000);
+    window.addEventListener('resize', () => renderLeagueTable());
 
     function beginLiveMatch() {
       clearResultReveal();
@@ -1341,7 +1336,6 @@
       }
 
       saveMatchProgress('playing');
-
       setTimeout(() => answerInput.focus(), 40);
 
       const updateTimer = () => {
@@ -1543,6 +1537,11 @@
 
     nextRoundButton.addEventListener('click', advanceToNextQuestion);
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !btnExitGame.classList.contains('hidden')) {
+        e.preventDefault();
+        btnExitGame.click();
+        return;
+      }
       if (isTransitioning && e.key === 'Enter' && e.target !== teamNameInput) {
         e.preventDefault();
         advanceToNextQuestion();
@@ -1561,17 +1560,32 @@
       showToast(`FULL TIME! ${getMatchLeaguePoints(newLogEntries)} PTS`);
     }
 
+    function resetCurrentMatchPoints() {
+      playerTeamPoints = 0;
+      newLogEntries = [];
+      qIdx = 0;
+      document.getElementById('live-points').textContent = '0';
+
+      try {
+        sessionStorage.removeItem(TEAM_POINTS_SESSION_KEY);
+        sessionStorage.removeItem(MATCH_PROGRESS_SESSION_KEY);
+      } catch (error) {
+        console.error('FOOTBALLION: välilehden pisteiden nollaus epäonnistui.', error);
+      }
+      renderLeagueTable();
+    }
+
     btnExitGame.addEventListener('click', () => {
       clearResultReveal();
       clearStandingsFocus();
       clearInterval(timerInterval);
+      resetCurrentMatchPoints();
       gameView.classList.add('hidden');
       setQuestionTableMode(false);
       btnExitGame.classList.add('hidden');
       setHomeScrollLock(true);
       dashboardHeader.classList.remove('hidden');
       resultsView.classList.remove('hidden');
-      saveMatchProgress('results', newLogEntries.length);
     });
 
     function showToast(msg) {

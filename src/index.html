@@ -867,6 +867,7 @@
     let qIdx = 0;
     let newLogEntries = [];
     let timerInterval = null;
+    let playerTeamRowColorTimeout = null;
     let timeLeft = 30;
     let questionDeadline = 0;
     let isTransitioning = false;
@@ -879,6 +880,7 @@
     const STANDINGS_ZOOM_RETURN_DURATION = 1050;
     const STANDINGS_FOCUS_DURATION = STANDINGS_RISE_DURATION + STANDINGS_ZOOM_RETURN_DURATION;
     const RESULT_REVEAL_DURATION = 910;
+    const PLAYER_TEAM_ROW_BACKGROUND = 'rgba(67, 117, 204, 0.2)';
 
     const resultsView = document.getElementById('results-view');
     const gameView = document.getElementById('game-view');
@@ -925,6 +927,26 @@
       console.error('FOOTBALLION: vanhan pelitilan tyhjennys tai joukkueen nimen lukeminen selaimesta epäonnistui.', error);
     }
     teamNameInput.value = hasChosenTeamName ? playerTeamName : '';
+
+    function showPlayerTeamRowRarityEffect(answerPoints) {
+      if (!standingsFocusInProgress) return;
+
+      const playerRow = leagueTableBody.querySelector('tr[data-standing-id="player"]');
+      const tier = RARITY_TIERS[answerPoints];
+      if (!playerRow || !tier) return;
+
+      if (playerTeamRowColorTimeout !== null) {
+        clearTimeout(playerTeamRowColorTimeout);
+      }
+      playerRow.style.backgroundColor = `${tier.color}99`;
+      playerTeamRowColorTimeout = window.setTimeout(() => {
+        const currentPlayerRow = leagueTableBody.querySelector('tr[data-standing-id="player"]');
+        if (currentPlayerRow) {
+          currentPlayerRow.style.backgroundColor = PLAYER_TEAM_ROW_BACKGROUND;
+        }
+        playerTeamRowColorTimeout = null;
+      }, STANDINGS_FOCUS_DURATION);
+    }
 
     function renderLeagueTable(animateMovement = false) {
       const standings = officialClubStandings.map((team) => ({
@@ -983,8 +1005,11 @@
           ? 'player'
           : `team-${team.id}`;
         row.className = team.isPlayer
-          ? 'border-b border-[#38f2ff]/35 bg-[#38f2ff]/10 text-[#ecfeff]'
+          ? 'border-b border-[#38f2ff]/35 text-[#ecfeff]'
           : 'border-b border-[#708596]/15 text-[#a9becf]';
+        if (team.isPlayer) {
+          row.style.backgroundColor = PLAYER_TEAM_ROW_BACKGROUND;
+        }
 
         const positionCell = document.createElement('td');
         positionCell.className = 'px-3 py-0 text-right text-[#8fa5b5] whitespace-nowrap';
@@ -1181,7 +1206,15 @@
         clearTimeout(standingsAnimationTimeout);
         standingsAnimationTimeout = null;
       }
+      if (playerTeamRowColorTimeout !== null) {
+        clearTimeout(playerTeamRowColorTimeout);
+        playerTeamRowColorTimeout = null;
+      }
       standingsFocusInProgress = false;
+      const playerRow = leagueTableBody.querySelector('tr[data-standing-id="player"]');
+      if (playerRow) {
+        playerRow.style.backgroundColor = PLAYER_TEAM_ROW_BACKGROUND;
+      }
       gameView.classList.remove('standings-focus');
       leagueTableBackdrop.classList.remove('standings-animating', 'standings-zoom');
       const tableSection = leagueTableBackdrop.querySelector('section');
@@ -1270,15 +1303,16 @@
       qIdx = saved.qIdx;
       newLogEntries = saved.logEntries;
       playerTeamPoints = saved.playerTeamPoints;
-      renderLeagueTable();
 
       if (saved.status === 'results' || qIdx >= questions.length) {
+        resetCurrentMatchPoints();
         gameView.classList.add('hidden');
         setQuestionTableMode(false);
         resultsView.classList.remove('hidden');
         return;
       }
 
+      renderLeagueTable();
       resultsView.classList.add('hidden');
       dashboardHeader.classList.add('hidden');
       setHomeScrollLock(false);
@@ -1452,6 +1486,7 @@
         color,
         resultText: labelText
       });
+      showPlayerTeamRowRarityEffect(pts);
       document.getElementById('live-points').textContent = String(getMatchLeaguePoints(newLogEntries));
       saveMatchProgress('answered', qIdx);
       showAnswerResult(labelText, leaguePoints, color);
@@ -1581,15 +1616,16 @@
     });
 
     function finishLiveMatch() {
+      const completedMatchPoints = getMatchLeaguePoints(newLogEntries);
       clearStandingsFocus();
+      resetCurrentMatchPoints();
       gameView.classList.add('hidden');
       setQuestionTableMode(false);
       btnExitGame.classList.add('hidden');
       setHomeScrollLock(true);
       dashboardHeader.classList.remove('hidden');
       resultsView.classList.remove('hidden');
-      saveMatchProgress('results');
-      showToast(`FULL TIME! ${getMatchLeaguePoints(newLogEntries)} PTS`);
+      showToast(`FULL TIME! ${completedMatchPoints} PTS`);
     }
 
     function resetCurrentMatchPoints() {

@@ -41,11 +41,11 @@ try {
 
     $vastauksetByQ = [];
     $rarityLabels = [
-        10 => 'TAP-IN',
-        30 => 'STARTER',
-        60 => 'SUPER SUB',
-        85 => 'CULT HERO',
-        100 => 'ONE IN A FOOTBILLION',
+        10 => 'TIE',
+        30 => 'WIN',
+        60 => 'TWO WINS',
+        85 => 'THREE WINS',
+        100 => 'ONE IN A FOOTBALLION',
     ];
 
     foreach ($kaikkiVastaukset as $row) {

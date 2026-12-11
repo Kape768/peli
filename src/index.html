@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FOOTBALLION — Daily Pitch Trivia</title>
+  <script>
+    try {
+      if (sessionStorage.getItem('footbillion-match-142-progress')) {
+        document.documentElement.classList.add('restoring-session');
+      }
+    } catch (error) {
+      console.error('FOOTBALLION: välilehden pelitilan lukeminen epäonnistui.', error);
+    }
+  </script>
   <script src="../autocorrect.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,6 +43,10 @@
     body.home-screen {
       height: 100%;
       overflow: hidden;
+    }
+
+    html.restoring-session #results-view {
+      visibility: hidden;
     }
 
     body {
@@ -1090,6 +1103,17 @@
 
     let standingsRequestInFlight = false;
     let standingsUpdatedAt = null;
+    let standingsRefreshTimeout = null;
+    let standingsRetryDelay = 30 * 1000;
+    const STANDINGS_REFRESH_INTERVAL = 5 * 60 * 1000;
+
+    function scheduleStandingsRefresh(delay) {
+      if (standingsRefreshTimeout !== null) {
+        clearTimeout(standingsRefreshTimeout);
+      }
+      standingsRefreshTimeout = window.setTimeout(loadLeagueStandings, delay);
+    }
+
     async function loadLeagueStandings() {
       if (standingsRequestInFlight) return;
       standingsRequestInFlight = true;
@@ -1130,7 +1154,14 @@
           minute: '2-digit'
         }).format(updatedAt);
         document.getElementById('league-table-updated').textContent =
-          `UPDATED ${updatedDate} AT ${updatedTime}`;
+          `${data.stale === true ? 'CACHED · LAST UPDATE' : 'UPDATED'} ${updatedDate} AT ${updatedTime}`;
+        if (data.stale === true) {
+          scheduleStandingsRefresh(standingsRetryDelay);
+          standingsRetryDelay = Math.min(standingsRetryDelay * 2, STANDINGS_REFRESH_INTERVAL);
+        } else {
+          standingsRetryDelay = 30 * 1000;
+          scheduleStandingsRefresh(STANDINGS_REFRESH_INTERVAL);
+        }
       } catch (error) {
         console.error('FOOTBALLION: live UCL standings refresh failed.', error);
         standingsLoadError = error instanceof Error ? error.message : 'Unknown standings error';
@@ -1138,6 +1169,8 @@
           ? 'UPDATE FAILED · SHOWING LAST UPDATE'
           : 'STANDINGS UNAVAILABLE';
         renderLeagueTable();
+        scheduleStandingsRefresh(standingsRetryDelay);
+        standingsRetryDelay = Math.min(standingsRetryDelay * 2, STANDINGS_REFRESH_INTERVAL);
       } finally {
         standingsRequestInFlight = false;
       }
@@ -1266,7 +1299,6 @@
 
     renderLeagueTable();
     loadLeagueStandings();
-    window.setInterval(loadLeagueStandings, 5 * 60 * 1000);
     window.addEventListener('resize', () => renderLeagueTable());
 
     function beginLiveMatch() {
@@ -1645,9 +1677,11 @@
         }
         window.loadFootbillionQuestions(data.kysymykset);
         restoreMatchProgress();
+        document.documentElement.classList.remove('restoring-session');
       })
       .catch(error => {
         console.error('FOOTBALLION: tietokantakysymysten lataus epäonnistui.', error);
+        document.documentElement.classList.remove('restoring-session');
       });
   </script>
 </body>

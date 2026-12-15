@@ -699,11 +699,15 @@
       </div>
 
       <div class="question-hud absolute top-[2vh] left-1/2 -translate-x-1/2 w-[min(94vw,1000px)] items-center pointer-events-none">
-        <div class="min-w-0 justify-self-start text-left flex flex-col gap-1">
+        <div class="min-w-0 justify-self-start text-center flex flex-col gap-1">
           <span class="block text-xs sm:text-sm leading-none text-[#8fa5b5]">Points</span>
           <span id="live-points" class="block font-pixel text-xl sm:text-2xl leading-none text-white">0</span>
         </div>
         <div></div>
+        <div class="min-w-0 justify-self-end text-center flex flex-col gap-1">
+          <span class="block text-xs sm:text-sm leading-none text-[#8fa5b5]">Question</span>
+          <span id="question-progress" class="block font-pixel text-xl sm:text-2xl leading-none text-white">1/5</span>
+        </div>
       </div>
 
       <div id="q-feedback" class="hidden fixed z-30 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,720px)] p-7 sm:p-10 rounded-sm border border-[#38f2ff]/50 bg-[#0b151f]/95 text-[#e6f0f5] shadow-2xl text-center flex flex-col items-center gap-6 pointer-events-auto overflow-hidden">
@@ -1380,6 +1384,7 @@
       timeLeft = Math.max(0, Math.ceil((questionDeadline - Date.now()) / 1000));
       document.getElementById('q-timer-value').textContent = pendingAnswer ? '--' : `${timeLeft}s`;
       document.getElementById('live-points').textContent = String(getMatchLeaguePoints(newLogEntries));
+      document.getElementById('question-progress').textContent = `${qIdx + 1}/${questions.length}`;
 
       feedbackBox.classList.add('hidden');
       answerInput.disabled = false;

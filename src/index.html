@@ -164,9 +164,55 @@
     }
 
     #q-timer {
-      width: min(440px, 88vw, 44vh);
-      height: auto;
-      aspect-ratio: 440 / 250;
+      --timer-progress: 100%;
+      width: clamp(220px, 24vw, 320px);
+      height: clamp(112px, 12vw, 148px);
+      border: 1px solid rgba(114, 173, 255, 0.55);
+      border-radius: 4px;
+      background:
+        linear-gradient(180deg, rgba(18, 57, 118, 0.96), rgba(5, 20, 48, 0.98)),
+        #07142e;
+      box-shadow:
+        inset 0 1px 0 rgba(180, 220, 255, 0.12),
+        0 18px 50px rgba(3, 11, 31, 0.42),
+        0 0 26px rgba(82, 142, 255, 0.22);
+      overflow: hidden;
+    }
+
+    #q-timer::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: var(--timer-progress);
+      height: 4px;
+      background: #72adff;
+      transition: width 250ms linear;
+      opacity: 0.95;
+    }
+
+    #q-prompt {
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+      box-shadow: 0 18px 45px rgba(2, 8, 24, 0.28);
+    }
+
+    #answer-input {
+      min-height: 58px;
+    }
+
+    #btn-submit-answer {
+      min-height: 58px;
+      letter-spacing: 0.12em;
+    }
+
+    #league-table-body tr {
+      border-bottom: 1px solid rgba(112, 133, 150, 0.14);
+    }
+
+    #league-table-body td {
+      padding-top: 0.55rem;
+      padding-bottom: 0.55rem;
     }
 
     #team-name-stage {
@@ -564,7 +610,7 @@
       <div id="team-name-stage">
         <h1 class="logo-3d absolute bottom-full left-0 mb-2 text-base sm:text-lg tracking-wider">FOOTBALLION</h1>
         <section id="team-name-panel" aria-labelledby="team-name-title" class="w-full mt-0 mb-5 rounded-sm border border-[#38f2ff]/40 bg-[#0d1722]/95 p-6 sm:p-8 text-[#e6f0f5] shadow-2xl">
-          <h2 id="team-name-title" class="font-pixel text-sm sm:text-base text-[#38f2ff] mb-4">YOUR CHAMPIONS LEAGUE TEAM</h2>
+          <h2 id="team-name-title" class="font-pixel text-sm sm:text-base text-[#38f2ff] mb-4">NAME YOUR CLUB</h2>
           <p class="text-sm leading-relaxed text-[#b8cad8] mb-5">Choose a name for your team. Earn more points with rarer answers to climb the standings.</p>
           <form id="team-name-form" class="flex flex-col gap-3">
             <label for="team-name-input" class="text-xs tracking-wider uppercase text-[#8fa5b5]">Team name</label>
@@ -575,31 +621,31 @@
       </div>
 
       <div class="w-full mb-5">
-        <div class="flex items-center justify-between text-[9px] tracking-[0.18em] text-[#8fa5b5] uppercase mb-1.5">
+        <div class="flex items-center justify-between text-[11px] tracking-[0.18em] text-[#8fa5b5] uppercase mb-1.5">
           <span>MATCHDAY BRIEFING</span>
-          <span class="text-[#7c92a4]">5 QUESTIONS · 30 SEC EACH</span>
+          <span class="text-[11px] text-[#7c92a4]">5 QUESTIONS · 30 SEC EACH</span>
         </div>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div class="border border-[#708596]/25 bg-[#0d1722]/65 p-3">
+          <div class="border border-[#708596]/25 bg-[#0d1722]/65 p-4">
             <div class="mb-1 flex items-center gap-2">
-              <span class="text-[9px] text-[#38f2ff]">01</span>
-              <h3 class="text-[10px] tracking-wider text-[#e6f0f5]">READ THE PROMPT</h3>
+              <span class="text-[11px] text-[#38f2ff]">01</span>
+              <h3 class="text-[13px] tracking-wider text-[#e6f0f5]">READ THE PROMPT</h3>
             </div>
-            <p class="text-[10px] leading-relaxed text-[#8fa5b5]">Find the football answer that fits the clue.</p>
+            <p class="text-[12px] leading-relaxed text-[#8fa5b5]">Find the football answer that fits the clue.</p>
           </div>
-          <div class="border border-[#708596]/25 bg-[#0d1722]/65 p-3">
+          <div class="border border-[#708596]/25 bg-[#0d1722]/65 p-4">
             <div class="mb-1 flex items-center gap-2">
-              <span class="text-[9px] text-[#38f2ff]">02</span>
-              <h3 class="text-[10px] tracking-wider text-[#e6f0f5]">BEAT THE CLOCK</h3>
+              <span class="text-[11px] text-[#38f2ff]">02</span>
+              <h3 class="text-[13px] tracking-wider text-[#e6f0f5]">BEAT THE CLOCK</h3>
             </div>
-            <p class="text-[10px] leading-relaxed text-[#8fa5b5]">Type your answer before the timer runs out.</p>
+            <p class="text-[12px] leading-relaxed text-[#8fa5b5]">Type your answer before the timer runs out.</p>
           </div>
-          <div class="border border-[#708596]/25 bg-[#0d1722]/65 p-3">
+          <div class="border border-[#708596]/25 bg-[#0d1722]/65 p-4">
             <div class="mb-1 flex items-center gap-2">
-              <span class="text-[9px] text-[#38f2ff]">03</span>
-              <h3 class="text-[10px] tracking-wider text-[#e6f0f5]">CLIMB THE TABLE</h3>
+              <span class="text-[11px] text-[#38f2ff]">03</span>
+              <h3 class="text-[13px] tracking-wider text-[#e6f0f5]">CLIMB THE TABLE</h3>
             </div>
-            <p class="text-[10px] leading-relaxed text-[#8fa5b5]">Rarer correct answers earns more points for your club.</p>
+            <p class="text-[12px] leading-relaxed text-[#8fa5b5]">Rarer correct answers earns more points for your club.</p>
           </div>
         </div>
       </div>
@@ -613,37 +659,9 @@
         </h2>
 
         <div id="q-timer" role="timer" aria-label="Time remaining" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(88vw,440px)] h-[min(52vw,250px)] flex items-center justify-center drop-shadow-[0_0_24px_rgba(27,105,255,0.6)]">
-          <svg viewBox="0 0 440 250" class="absolute inset-0 w-full h-full" aria-hidden="true">
-            <defs>
-              <linearGradient id="timer-board-face" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#063991" />
-                <stop offset="50%" stop-color="#0754ce" />
-                <stop offset="100%" stop-color="#03194b" />
-              </linearGradient>
-              <linearGradient id="timer-board-glow" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#80f6ff" stop-opacity="0" />
-                <stop offset="55%" stop-color="#42dfff" stop-opacity=".85" />
-                <stop offset="100%" stop-color="#80f6ff" stop-opacity="0" />
-              </linearGradient>
-              <clipPath id="timer-board-clip">
-                <path d="M30 18 H410 L430 39 V190 L220 236 L10 190 V39 Z" />
-              </clipPath>
-            </defs>
-            <path d="M30 18 H410 L430 39 V190 L220 236 L10 190 V39 Z" fill="#073b9a" stroke="#58aaff" stroke-width="4" />
-            <g clip-path="url(#timer-board-clip)">
-              <rect width="440" height="250" fill="url(#timer-board-face)" />
-              <path d="M0 16 H440 M0 29 H440 M0 42 H440" stroke="#3b8cff" stroke-width="2" opacity=".38" />
-              <path d="M0 52 L104 24 L28 150 L0 145 Z M440 52 L336 24 L412 150 L440 145 Z" fill="#0877ed" opacity=".55" />
-              <path d="M0 120 L75 132 L30 178 L0 174 Z M440 120 L365 132 L410 178 L440 174 Z" fill="#74eaff" opacity=".75" />
-              <path d="M10 169 Q220 214 430 169 V197 Q220 240 10 197 Z" fill="url(#timer-board-glow)" />
-              <path d="M0 203 Q220 246 440 203" fill="none" stroke="#8cf6ff" stroke-width="5" opacity=".8" />
-              <path d="M46 35 L130 35 M310 35 L394 35 M62 53 L105 53 M335 53 L378 53" stroke="#a1dfff" stroke-width="2" opacity=".45" />
-            </g>
-            <path d="M30 18 H410 L430 39 V190 L220 236 L10 190 V39 Z" fill="none" stroke="#7dcaff" stroke-width="2" />
-          </svg>
-          <div class="relative z-10 flex flex-col items-center gap-2 text-center">
-            <span class="font-pixel text-[13.5px] sm:text-lg font-bold tracking-[0.35em] text-[#b8eaff] uppercase drop-shadow-[0_0_6px_rgba(78,198,255,0.9)]">TIME REMAINING</span>
-            <span id="q-timer-value" class="font-pixel text-[clamp(2.083rem,10vw,4.583rem)] leading-none text-white drop-shadow-[0_0_12px_rgba(255,255,255,0.85)]">30s</span>
+          <div class="relative z-10 flex flex-col items-center gap-2 text-center px-6">
+            <span class="font-pixel text-[11px] sm:text-sm font-bold tracking-[0.28em] text-[#a9cfff] uppercase">TIME REMAINING</span>
+            <span id="q-timer-value" class="font-pixel text-[clamp(2.5rem,5vw,4rem)] leading-none text-white tabular-nums">30s</span>
           </div>
         </div>
 
@@ -1363,7 +1381,7 @@
         setQuestionTableMode(false);
         activeQuestionContainer.classList.add('hidden');
         emptyDbContainer.classList.remove('hidden');
-        document.getElementById('q-timer-value').textContent = '--';
+        setTimerDisplay('--', 0);
         document.getElementById('live-points').textContent = '0';
         return;
       }
@@ -1374,6 +1392,14 @@
       renderQuestion();
     }
 
+    function setTimerDisplay(text, secondsRemaining) {
+      document.getElementById('q-timer-value').textContent = text;
+      const progress = text === '--'
+        ? 0
+        : Math.max(0, Math.min(100, (Math.max(0, secondsRemaining) / 30) * 100));
+      document.getElementById('q-timer').style.setProperty('--timer-progress', `${progress}%`);
+    }
+
     function renderQuestion(deadlineAt = Date.now() + 30000, pendingAnswer = null) {
       const questions = getActiveQuestions();
       if (questions.length === 0) return;
@@ -1382,7 +1408,7 @@
       isTransitioning = Boolean(pendingAnswer);
       questionDeadline = deadlineAt;
       timeLeft = Math.max(0, Math.ceil((questionDeadline - Date.now()) / 1000));
-      document.getElementById('q-timer-value').textContent = pendingAnswer ? '--' : `${timeLeft}s`;
+      setTimerDisplay(pendingAnswer ? '--' : `${timeLeft}s`, pendingAnswer ? 0 : timeLeft);
       document.getElementById('live-points').textContent = String(getMatchLeaguePoints(newLogEntries));
       document.getElementById('question-progress').textContent = `${qIdx + 1}/${questions.length}`;
 
@@ -1412,7 +1438,7 @@
       const updateTimer = () => {
         const remainingMilliseconds = questionDeadline - Date.now();
         timeLeft = Math.max(0, Math.ceil(remainingMilliseconds / 1000));
-        document.getElementById('q-timer-value').textContent = `${timeLeft}s`;
+        setTimerDisplay(`${timeLeft}s`, timeLeft);
         if (remainingMilliseconds <= 0) {
           clearInterval(timerInterval);
           evaluateSubmission('', true);
@@ -1462,7 +1488,7 @@
       const matched = match ? match.answer : null;
       isTransitioning = true;
       clearInterval(timerInterval);
-      document.getElementById('q-timer-value').textContent = '--';
+      setTimerDisplay('--', 0);
       answerInput.disabled = true;
       document.getElementById('btn-submit-answer').disabled = true;
 

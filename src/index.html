@@ -95,8 +95,16 @@
       to { opacity: 1; }
     }
 
+    @keyframes game-view-exit {
+      to { opacity: 0; }
+    }
+
     #results-view.team-starting {
       animation: team-start-exit 750ms ease forwards;
+    }
+
+    #results-view.match-results-entering {
+      animation: game-view-enter 750ms ease both;
     }
 
     #results-view.match-results-mode {
@@ -123,6 +131,11 @@
 
     #game-view.game-entering {
       animation: game-view-enter 750ms ease both;
+    }
+
+    #game-view.game-exiting {
+      animation: game-view-exit 750ms ease forwards;
+      pointer-events: none;
     }
 
     #active-question-container,
@@ -1526,6 +1539,7 @@
       setTimerDisplay(pendingAnswer ? '--' : `${timeLeft}s`, pendingAnswer ? 0 : timeLeft);
       document.getElementById('live-points').textContent = String(getMatchLeaguePoints(newLogEntries));
       document.getElementById('question-progress').textContent = `${qIdx + 1}/${questions.length}`;
+      nextRoundButton.textContent = qIdx === questions.length - 1 ? 'RESULTS ↵' : 'NEXT ROUND ↵';
 
       feedbackBox.classList.add('hidden');
       answerError.classList.add('hidden');
@@ -1784,13 +1798,18 @@
       const completedMatchPoints = getMatchLeaguePoints(newLogEntries);
       clearStandingsFocus();
       saveMatchProgress('results', qIdx);
-      gameView.classList.add('hidden');
+      isTransitioning = true;
+      gameView.classList.add('game-exiting');
       btnExitGame.classList.add('hidden');
-      showMatchResults();
-      showToast(`FULL TIME! ${completedMatchPoints} PTS`);
+      window.setTimeout(() => {
+        gameView.classList.add('hidden');
+        gameView.classList.remove('game-exiting');
+        showMatchResults(true);
+        showToast(`FULL TIME! ${completedMatchPoints} PTS`);
+      }, 750);
     }
 
-    function showMatchResults() {
+    function showMatchResults(animate = false) {
       const questions = getActiveQuestions();
       matchResultsScore.textContent = String(getMatchLeaguePoints(newLogEntries));
       updateMatchResultsPlace();
@@ -1895,6 +1914,10 @@
       matchResults.classList.remove('hidden');
       resultsView.classList.add('match-results-mode');
       resultsView.classList.remove('hidden');
+      resultsView.classList.toggle('match-results-entering', animate);
+      if (animate) {
+        window.setTimeout(() => resultsView.classList.remove('match-results-entering'), 750);
+      }
       document.body.classList.add('match-results-screen');
       dashboardHeader.classList.add('hidden');
       setHomeScrollLock(false);

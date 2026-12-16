@@ -86,6 +86,45 @@
       animation: result-text-pop 910ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
 
+    @keyframes team-start-exit {
+      to { opacity: 0; }
+    }
+
+    @keyframes game-view-enter {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    #results-view.team-starting {
+      animation: team-start-exit 750ms ease forwards;
+    }
+
+    #results-view.match-results-mode {
+      position: relative;
+      top: auto;
+      width: min(920px, 100%);
+      max-width: 920px;
+      min-height: 0;
+      height: auto;
+      margin: 0 auto;
+      transform: none;
+    }
+
+    body.match-results-screen > #app-main {
+      align-self: stretch;
+      left: auto;
+      width: 100%;
+      max-width: none;
+      min-height: 100vh;
+      margin-left: 0;
+      justify-content: center;
+      padding: clamp(24px, 5vh, 56px) 16px;
+    }
+
+    #game-view.game-entering {
+      animation: game-view-enter 750ms ease both;
+    }
+
     #active-question-container,
     .question-hud,
     #empty-db-container,
@@ -239,6 +278,10 @@
     #team-name-stage {
       position: relative;
       display: flow-root;
+    }
+
+    #team-name-stage.hidden {
+      display: none;
     }
 
     @media (min-width: 701px) {
@@ -621,7 +664,7 @@
     </button>
   </div>
 
-  <main class="relative z-20 w-full px-4 pt-6 pb-16 flex flex-col items-center">
+  <main id="app-main" class="relative z-20 w-full px-4 pt-6 pb-16 flex flex-col items-center">
 
     <header id="dashboard-header" class="w-full flex items-center justify-between mb-4">
     </header>
@@ -641,7 +684,7 @@
         </section>
       </div>
 
-      <div class="w-full mb-5">
+      <div id="matchday-briefing" class="w-full mb-5">
         <div class="flex items-center justify-between text-[11px] tracking-[0.18em] text-[#8fa5b5] uppercase mb-1.5">
           <span>MATCHDAY BRIEFING</span>
           <span class="text-[11px] text-[#7c92a4]">5 QUESTIONS · 30 SEC EACH</span>
@@ -670,6 +713,16 @@
           </div>
         </div>
       </div>
+
+      <section id="match-results" class="hidden w-full rounded-sm border border-[#708596]/35 bg-[#0b151f]/95 p-5 sm:p-8 text-[#e6f0f5] shadow-2xl" aria-labelledby="match-results-title">
+        <div class="mb-6 border-b border-[#708596]/30 pb-5 text-center">
+          <h2 id="match-results-title" class="text-xs tracking-[0.24em] text-[#8fa5b5]">FINAL SCORE</h2>
+          <p class="mt-2 flex flex-wrap items-baseline justify-center gap-x-3 font-pixel text-5xl sm:text-7xl text-[#72adff]"><span id="match-results-score">0</span><span class="text-base sm:text-xl tracking-widest">PTS</span><span id="match-results-place" class="text-lg sm:text-2xl tracking-widest">LOADING PLACE...</span></p>
+        </div>
+        <h3 class="mb-3 text-xs tracking-[0.2em] text-[#8fa5b5]">YOUR QUESTIONS &amp; ANSWERS</h3>
+        <ol id="match-results-questions" class="flex flex-col gap-2"></ol>
+        <button id="btn-play-again" type="button" class="btn-cyan mt-6 w-full rounded-sm py-4 text-sm tracking-[0.12em] uppercase cursor-pointer">PLAY AGAIN</button>
+      </section>
     </section>
 
     <section id="game-view" class="hidden fixed inset-0 z-20 pointer-events-none">
@@ -860,6 +913,18 @@
       100: { name: 'ONE IN A FOOTBALLION', color: '#e2c76e' }
     };
 
+    const ANSWER_CATEGORIES = [
+      { answerPoints: 10, label: '1 PTS' },
+      { answerPoints: 30, label: '3 PTS' },
+      { answerPoints: 60, label: '6 PTS' },
+      { answerPoints: 85, label: '9 PTS' },
+      { answerPoints: 100, label: 'ONE IN A FOOTBALLION' }
+    ];
+
+    function normalizeAnswerPoints(points) {
+      return [10, 30, 60, 85, 100].includes(points) ? points : 10;
+    }
+
     function getActiveQuestions() {
       return Array.isArray(window.FOOTBILLION_QUESTIONS) ? window.FOOTBILLION_QUESTIONS : [];
     }
@@ -914,6 +979,7 @@
     let qIdx = 0;
     let newLogEntries = [];
     let timerInterval = null;
+    let matchStartTransitionInProgress = false;
     let playerTeamRowColorTimeout = null;
     let timeLeft = 30;
     let questionDeadline = 0;
@@ -930,6 +996,13 @@
     const PLAYER_TEAM_ROW_BACKGROUND = 'rgba(67, 117, 204, 0.2)';
 
     const resultsView = document.getElementById('results-view');
+    const teamNameStage = document.getElementById('team-name-stage');
+    const matchdayBriefing = document.getElementById('matchday-briefing');
+    const matchResults = document.getElementById('match-results');
+    const matchResultsScore = document.getElementById('match-results-score');
+    const matchResultsPlace = document.getElementById('match-results-place');
+    const matchResultsQuestions = document.getElementById('match-results-questions');
+    const playAgainButton = document.getElementById('btn-play-again');
     const gameView = document.getElementById('game-view');
     const btnExitGame = document.getElementById('btn-exit-game');
     const dashboardHeader = document.getElementById('dashboard-header');
@@ -1216,6 +1289,7 @@
         officialClubStandings = data.standings;
         standingsUpdatedAt = updatedAt;
         standingsLoadError = null;
+        updateMatchResultsPlace();
         renderLeagueTable();
         const updatedDate = new Intl.DateTimeFormat('en-GB', {
           day: '2-digit',
@@ -1238,6 +1312,7 @@
       } catch (error) {
         console.error('FOOTBALLION: live UCL standings refresh failed.', error);
         standingsLoadError = error instanceof Error ? error.message : 'Unknown standings error';
+        updateMatchResultsPlace();
         document.getElementById('league-table-updated').textContent = standingsUpdatedAt
           ? 'UPDATE FAILED · SHOWING LAST UPDATE'
           : 'STANDINGS UNAVAILABLE';
@@ -1361,8 +1436,7 @@
 
       if (saved.status === 'results' || qIdx >= questions.length) {
         gameView.classList.add('hidden');
-        setResultsTableMode();
-        resultsView.classList.remove('hidden');
+        showMatchResults();
         return;
       }
 
@@ -1412,6 +1486,8 @@
       dashboardHeader.classList.add('hidden');
       setHomeScrollLock(false);
       gameView.classList.remove('hidden');
+      gameView.classList.add('game-entering');
+      window.setTimeout(() => gameView.classList.remove('game-entering'), 750);
       btnExitGame.classList.remove('hidden');
       feedbackBox.classList.add('hidden');
 
@@ -1554,6 +1630,8 @@
 
       const leaguePoints = awardLeaguePoints(pts);
       newLogEntries.push({
+        prompt: q.prompt,
+        answer: matched ? matched.text : '',
         pts,
         leaguePoints,
         color,
@@ -1660,6 +1738,7 @@
 
     teamNameForm.addEventListener('submit', (event) => {
       event.preventDefault();
+      if (matchStartTransitionInProgress) return;
       const newName = teamNameInput.value.trim();
       if (!newName) {
         teamNameInput.focus();
@@ -1677,7 +1756,15 @@
         console.error('FOOTBALLION: joukkueen nimen tallennus selaimeen epäonnistui.', error);
         showToast('TEAM NAME COULD NOT BE SAVED');
       }
-      beginLiveMatch();
+      matchStartTransitionInProgress = true;
+      teamNameForm.querySelector('button[type="submit"]').disabled = true;
+      resultsView.classList.add('team-starting');
+      window.setTimeout(() => {
+        matchStartTransitionInProgress = false;
+        teamNameForm.querySelector('button[type="submit"]').disabled = false;
+        resultsView.classList.remove('team-starting');
+        beginLiveMatch();
+      }, 750);
     });
 
     nextRoundButton.addEventListener('click', advanceToNextQuestion);
@@ -1698,13 +1785,152 @@
       clearStandingsFocus();
       saveMatchProgress('results', qIdx);
       gameView.classList.add('hidden');
-      setResultsTableMode();
       btnExitGame.classList.add('hidden');
-      setHomeScrollLock(true);
-      dashboardHeader.classList.remove('hidden');
-      resultsView.classList.remove('hidden');
+      showMatchResults();
       showToast(`FULL TIME! ${completedMatchPoints} PTS`);
     }
+
+    function showMatchResults() {
+      const questions = getActiveQuestions();
+      matchResultsScore.textContent = String(getMatchLeaguePoints(newLogEntries));
+      updateMatchResultsPlace();
+      matchResultsQuestions.replaceChildren();
+
+      questions.forEach((question, index) => {
+        const entry = newLogEntries[index];
+        const answerGroups = new Map(ANSWER_CATEGORIES.map(category => [category.answerPoints, []]));
+        question.answers.forEach(option => {
+          answerGroups.get(normalizeAnswerPoints(option.points)).push(option);
+        });
+        const answerText = entry
+          ? typeof entry.answer === 'string'
+            ? entry.answer || 'NO ANSWER'
+            : entry.pts > 0
+              ? (entry.resultText || '').split(' · ')[0] || 'ANSWER RECORDED'
+              : 'NO ANSWER'
+          : 'NO ANSWER';
+        const tier = entry ? RARITY_TIERS[entry.pts] : null;
+        const item = document.createElement('li');
+        item.className = 'flex items-start gap-3 border border-[#708596]/25 bg-[#070f17]/65 p-4 sm:p-5';
+
+        const number = document.createElement('span');
+        number.className = 'pt-0.5 font-pixel text-xs text-[#8fa5b5]';
+        number.textContent = String(index + 1).padStart(2, '0');
+        item.appendChild(number);
+
+        const content = document.createElement('div');
+        content.className = 'min-w-0 flex-1';
+
+        const prompt = document.createElement('p');
+        prompt.className = 'text-xs sm:text-sm leading-relaxed text-[#a9cfff]';
+        prompt.textContent = question.prompt;
+        content.appendChild(prompt);
+
+        const answer = document.createElement('p');
+        answer.className = 'mt-2 break-words text-base sm:text-lg font-bold text-white';
+        answer.textContent = answerText;
+        content.appendChild(answer);
+
+        if (tier) {
+          const rarity = document.createElement('p');
+          rarity.className = 'mt-1 text-[10px] tracking-wider';
+          rarity.style.color = tier.color;
+          rarity.textContent = tier.name;
+          content.appendChild(rarity);
+        }
+
+        ANSWER_CATEGORIES.forEach(category => {
+          const options = answerGroups.get(category.answerPoints);
+          const categoryTier = RARITY_TIERS[category.answerPoints];
+          const details = document.createElement('details');
+          details.className = 'mt-2 border border-[#708596]/20 bg-[#0b151f]/70';
+
+          const summary = document.createElement('summary');
+          summary.className = 'cursor-pointer px-3 py-2 text-xs font-semibold tracking-wider sm:text-sm';
+          summary.style.color = categoryTier.color;
+          summary.textContent = `${category.label} (${options.length})`;
+          details.appendChild(summary);
+
+          const optionList = document.createElement('ul');
+          optionList.className = 'grid max-h-64 grid-cols-1 gap-x-4 gap-y-1 overflow-y-auto px-3 pb-3 text-xs sm:grid-cols-2';
+          details.appendChild(optionList);
+          let optionsRendered = false;
+          details.addEventListener('toggle', () => {
+            if (!details.open || optionsRendered) return;
+            optionsRendered = true;
+            if (options.length === 0) {
+              const emptyItem = document.createElement('li');
+              emptyItem.className = 'text-[#8fa5b5]';
+              emptyItem.textContent = 'No answers in this category';
+              optionList.appendChild(emptyItem);
+              return;
+            }
+
+            options.forEach(option => {
+              const optionItem = document.createElement('li');
+              optionItem.className = 'break-words';
+              optionItem.style.color = categoryTier.color;
+              optionItem.textContent = option.text;
+              if (normalizeText(option.text) === normalizeText(answerText)) {
+                optionItem.classList.add('font-bold');
+              }
+              optionList.appendChild(optionItem);
+            });
+          });
+          content.appendChild(details);
+        });
+
+        item.appendChild(content);
+
+        const points = document.createElement('span');
+        points.className = 'shrink-0 pt-0.5 font-pixel text-sm';
+        points.style.color = entry ? entry.color : '#647a8c';
+        points.textContent = `+${entry ? getLeaguePointsForEntry(entry) : 0}`;
+        item.appendChild(points);
+        matchResultsQuestions.appendChild(item);
+      });
+
+      teamNameStage.classList.add('hidden');
+      matchdayBriefing.classList.add('hidden');
+      matchResults.classList.remove('hidden');
+      resultsView.classList.add('match-results-mode');
+      resultsView.classList.remove('hidden');
+      document.body.classList.add('match-results-screen');
+      dashboardHeader.classList.add('hidden');
+      setHomeScrollLock(false);
+      setQuestionTableMode(false);
+    }
+
+    function updateMatchResultsPlace() {
+      if (officialClubStandings.length === 0) {
+        matchResultsPlace.textContent = standingsLoadError ? 'PLACE UNAVAILABLE' : 'LOADING PLACE...';
+        return;
+      }
+
+      const position = officialClubStandings.filter(team => team.points >= playerTeamPoints).length + 1;
+      const lastTwoDigits = position % 100;
+      const suffix = lastTwoDigits >= 11 && lastTwoDigits <= 13
+        ? 'th'
+        : position % 10 === 1
+          ? 'st'
+          : position % 10 === 2
+            ? 'nd'
+            : position % 10 === 3
+              ? 'rd'
+              : 'th';
+      matchResultsPlace.textContent = `${position}${suffix} PLACE`;
+    }
+
+    playAgainButton.addEventListener('click', () => {
+      resetCurrentMatchPoints();
+      matchResults.classList.add('hidden');
+      teamNameStage.classList.remove('hidden');
+      matchdayBriefing.classList.remove('hidden');
+      resultsView.classList.remove('match-results-mode');
+      document.body.classList.remove('match-results-screen');
+      setHomeScrollLock(true);
+      setQuestionTableMode(false);
+    });
 
     function resetCurrentMatchPoints() {
       playerTeamPoints = 0;
@@ -1766,11 +1992,11 @@
         <p><strong class="text-white">5 PROMPTS · TYPE YOUR OWN ANSWER · 30s EACH</strong></p>
         <p>Your team starts at the bottom with 0 points. Each correct answer adds league points to your total; a five-question match can earn up to 60 points:</p>
         <div class="space-y-1 text-[11px] bg-[#081018] p-2.5 rounded-sm border border-[#708596]/25">
-          <div><strong class="text-[#8fa5b5]">+10 PTS</strong> — +1 league point</div>
-          <div><strong class="text-[#38f2ff]">+30 PTS</strong> — +3 league points</div>
-          <div><strong class="text-[#ff4d79]">+60 PTS</strong> — +6 league points</div>
-          <div><strong class="text-[#8b7cf6]">+85 PTS</strong> — +9 league points</div>
-          <div><strong class="text-[#ffd166]">+100 PTS</strong> — +12 league points</div>
+          <div><strong class="text-[#8fa5b5]">+1 PTS</strong> — TIE</div>
+          <div><strong class="text-[#38f2ff]">+3 PTS</strong> — WIN</div>
+          <div><strong class="text-[#ff4d79]">+6 PTS</strong> — TWO WINS</div>
+          <div><strong class="text-[#8b7cf6]">+9 PTS</strong> — THREE WINS</div>
+          <div><strong class="text-[#ffd166]">+12 PTS</strong> — ONE IN A FOOTBALLION</div>
         </div>
         <p class="text-[#38f2ff]">Tip: Enter your club name in the field on the dashboard.</p>
       `);

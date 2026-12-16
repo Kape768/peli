@@ -159,7 +159,7 @@
       bottom: 2rem;
     }
 
-    #league-table-backdrop:not(.question-mode) {
+    #league-table-backdrop:not(.question-mode):not(.results-mode) {
       visibility: hidden;
     }
 
@@ -199,6 +199,36 @@
 
     #answer-input {
       min-height: 58px;
+    }
+
+    #answer-input-wrap {
+      position: relative;
+      min-width: 0;
+    }
+
+    #answer-error {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 0.75rem);
+      width: max-content;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 1rem;
+      transform: translateX(-50%);
+      color: #ff4d79;
+      font-size: clamp(0.75rem, 2vw, 1.1rem);
+      font-weight: 700;
+      line-height: 1.2;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      pointer-events: none;
+    }
+
+    #answer-error.hidden {
+      display: none;
     }
 
     #btn-submit-answer {
@@ -318,7 +348,7 @@
         height: auto;
       }
 
-      #league-table-backdrop:not(.question-mode) {
+      #league-table-backdrop:not(.question-mode):not(.results-mode) {
         display: none;
       }
 
@@ -657,12 +687,16 @@
         </div>
 
         <form id="answer-form" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-4 w-[min(94vw,1000px)] pointer-events-auto" autocomplete="off">
-          <input
-            id="answer-input"
-            type="text"
-            placeholder="Type your answer and press Enter..."
-            class="flex-1 min-w-0 py-4 sm:py-5 px-4 sm:px-6 rounded-sm bg-[#070f17] border border-[#38f2ff]/50 text-white placeholder-[#5c7284] text-base sm:text-xl focus:outline-none focus:border-[#38f2ff] focus:shadow-[0_0_15px_rgba(56,242,255,0.25)]"
-          />
+          <div id="answer-input-wrap" class="flex-1">
+            <input
+              id="answer-input"
+              type="text"
+              placeholder="Type your answer and press Enter..."
+              aria-describedby="answer-error"
+              class="w-full min-w-0 py-4 sm:py-5 px-4 sm:px-6 rounded-sm bg-[#070f17] border border-[#38f2ff]/50 text-white placeholder-[#5c7284] text-base sm:text-xl focus:outline-none focus:border-[#38f2ff] focus:shadow-[0_0_15px_rgba(56,242,255,0.25)]"
+            />
+            <span id="answer-error" class="hidden" role="status" aria-live="polite">WRONG ANSWER · TRY AGAIN</span>
+          </div>
           <button
             id="btn-submit-answer"
             type="submit"
@@ -903,6 +937,7 @@
     const emptyDbContainer = document.getElementById('empty-db-container');
     const answerForm = document.getElementById('answer-form');
     const answerInput = document.getElementById('answer-input');
+    const answerError = document.getElementById('answer-error');
     const feedbackBox = document.getElementById('q-feedback');
     const nextRoundButton = document.getElementById('btn-next-round');
     const leagueTableBody = document.getElementById('league-table-body');
@@ -1243,6 +1278,13 @@
 
     function setQuestionTableMode(enabled) {
       leagueTableBackdrop.classList.toggle('question-mode', enabled);
+      leagueTableBackdrop.classList.remove('results-mode');
+      renderLeagueTable();
+    }
+
+    function setResultsTableMode() {
+      leagueTableBackdrop.classList.remove('question-mode');
+      leagueTableBackdrop.classList.add('results-mode');
       renderLeagueTable();
     }
 
@@ -1318,9 +1360,8 @@
       playerTeamPoints = saved.playerTeamPoints;
 
       if (saved.status === 'results' || qIdx >= questions.length) {
-        resetCurrentMatchPoints();
         gameView.classList.add('hidden');
-        setQuestionTableMode(false);
+        setResultsTableMode();
         resultsView.classList.remove('hidden');
         return;
       }
@@ -1357,8 +1398,15 @@
 
       qIdx = 0;
       newLogEntries = [];
+      playerTeamPoints = 0;
       timeLeft = 30;
       isTransitioning = false;
+
+      try {
+        sessionStorage.removeItem(TEAM_POINTS_SESSION_KEY);
+      } catch (error) {
+        console.error('FOOTBALLION: edellisen ottelun pisteiden nollaus epäonnistui.', error);
+      }
 
       resultsView.classList.add('hidden');
       dashboardHeader.classList.add('hidden');
@@ -1404,6 +1452,8 @@
       document.getElementById('question-progress').textContent = `${qIdx + 1}/${questions.length}`;
 
       feedbackBox.classList.add('hidden');
+      answerError.classList.add('hidden');
+      answerInput.style.borderColor = '';
       answerInput.disabled = false;
       answerInput.value = '';
       document.getElementById('btn-submit-answer').disabled = false;
@@ -1449,6 +1499,8 @@
       const match = timedOut ? null : matchUserAnswer(rawText, q);
 
       if (match && !match.exact) {
+        answerError.classList.add('hidden');
+        answerInput.style.borderColor = '';
         const suggestedAnswer = match.answer.text;
         const color = '#38f2ff';
         answerInput.value = suggestedAnswer;
@@ -1465,18 +1517,17 @@
       if (!match && !timedOut) {
         const color = '#ff4d79';
         playTone(180, 0.18, 'sawtooth', 0.05);
-        feedbackBox.classList.remove('hidden');
-        feedbackBox.style.borderColor = color;
-        document.getElementById('q-feedback-text').textContent = 'WRONG ANSWER · TRY AGAIN';
-        const ptsEl = document.getElementById('q-feedback-pts');
-        ptsEl.textContent = 'TRY AGAIN';
-        ptsEl.style.color = color;
+        feedbackBox.classList.add('hidden');
+        answerError.classList.remove('hidden');
+        answerInput.style.borderColor = color;
         answerInput.value = '';
         answerInput.focus();
         return;
       }
 
       const matched = match ? match.answer : null;
+      answerError.classList.add('hidden');
+      answerInput.style.borderColor = '';
       isTransitioning = true;
       clearInterval(timerInterval);
       setTimerDisplay('--', 0);
@@ -1602,6 +1653,11 @@
       evaluateSubmission(val, false);
     });
 
+    answerInput.addEventListener('input', () => {
+      answerError.classList.add('hidden');
+      answerInput.style.borderColor = '';
+    });
+
     teamNameForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const newName = teamNameInput.value.trim();
@@ -1640,9 +1696,9 @@
     function finishLiveMatch() {
       const completedMatchPoints = getMatchLeaguePoints(newLogEntries);
       clearStandingsFocus();
-      resetCurrentMatchPoints();
+      saveMatchProgress('results', qIdx);
       gameView.classList.add('hidden');
-      setQuestionTableMode(false);
+      setResultsTableMode();
       btnExitGame.classList.add('hidden');
       setHomeScrollLock(true);
       dashboardHeader.classList.remove('hidden');

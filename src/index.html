@@ -258,6 +258,41 @@
       min-width: 0;
     }
 
+    #autocorrect-suggestion {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 12px);
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid rgba(56, 242, 255, 0.5);
+      border-radius: 4px;
+      background: transparent;
+      color: #38f2ff;
+      text-align: center;
+      box-shadow: 0 0 18px rgba(56, 242, 255, 0.12);
+    }
+
+    #autocorrect-suggestion-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: clamp(0.95rem, 2vw, 1.25rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    #autocorrect-original {
+      text-transform: uppercase;
+    }
+
+    #autocorrect-suggestion-help {
+      display: block;
+      margin-top: 5px;
+      font-size: clamp(0.65rem, 1.5vw, 0.75rem);
+      letter-spacing: 0.12em;
+    }
+
     #answer-error {
       position: absolute;
       left: 50%;
@@ -754,6 +789,14 @@
 
         <form id="answer-form" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-4 w-[min(94vw,1000px)] pointer-events-auto" autocomplete="off">
           <div id="answer-input-wrap" class="flex-1">
+            <div id="autocorrect-suggestion" class="hidden" role="status" aria-live="polite">
+              <div id="autocorrect-suggestion-line">
+                <span id="autocorrect-original"></span>
+                <span aria-hidden="true">→</span>
+                <span id="autocorrect-corrected"></span>
+              </div>
+              <span id="autocorrect-suggestion-help">SUBMIT AGAIN TO CONFIRM · OR EDIT</span>
+            </div>
             <input
               id="answer-input"
               type="text"
@@ -1024,6 +1067,9 @@
     const answerForm = document.getElementById('answer-form');
     const answerInput = document.getElementById('answer-input');
     const answerError = document.getElementById('answer-error');
+    const autocorrectSuggestion = document.getElementById('autocorrect-suggestion');
+    const autocorrectOriginal = document.getElementById('autocorrect-original');
+    const autocorrectCorrected = document.getElementById('autocorrect-corrected');
     const feedbackBox = document.getElementById('q-feedback');
     const nextRoundButton = document.getElementById('btn-next-round');
     const leagueTableBody = document.getElementById('league-table-body');
@@ -1542,6 +1588,7 @@
       nextRoundButton.textContent = qIdx === questions.length - 1 ? 'RESULTS ↵' : 'NEXT ROUND ↵';
 
       feedbackBox.classList.add('hidden');
+      autocorrectSuggestion.classList.add('hidden');
       answerError.classList.add('hidden');
       answerInput.style.borderColor = '';
       answerInput.disabled = false;
@@ -1584,6 +1631,7 @@
       const questions = getActiveQuestions();
       if (isTransitioning || questions.length === 0) return;
       timedOut = timedOut || Date.now() >= questionDeadline;
+      autocorrectSuggestion.classList.add('hidden');
 
       const q = questions[qIdx];
       const match = timedOut ? null : matchUserAnswer(rawText, q);
@@ -1592,15 +1640,11 @@
         answerError.classList.add('hidden');
         answerInput.style.borderColor = '';
         const suggestedAnswer = match.answer.text;
-        const color = '#38f2ff';
         answerInput.value = suggestedAnswer;
         answerInput.focus();
-        feedbackBox.classList.remove('hidden');
-        feedbackBox.style.borderColor = color;
-        document.getElementById('q-feedback-text').textContent = `DID YOU MEAN "${suggestedAnswer.toUpperCase()}"?`;
-        const ptsEl = document.getElementById('q-feedback-pts');
-        ptsEl.textContent = 'PRESS ENTER AGAIN TO CONFIRM';
-        ptsEl.style.color = color;
+        autocorrectOriginal.textContent = `"${rawText}"`;
+        autocorrectCorrected.textContent = `"${suggestedAnswer}"`;
+        autocorrectSuggestion.classList.remove('hidden');
         return;
       }
 
@@ -1748,6 +1792,7 @@
     answerInput.addEventListener('input', () => {
       answerError.classList.add('hidden');
       answerInput.style.borderColor = '';
+      autocorrectSuggestion.classList.add('hidden');
     });
 
     teamNameForm.addEventListener('submit', (event) => {
